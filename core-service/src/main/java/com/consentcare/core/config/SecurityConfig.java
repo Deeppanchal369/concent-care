@@ -53,10 +53,8 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    @Bean
-    public DaoAuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
+    private DaoAuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }
@@ -82,7 +80,7 @@ public class SecurityConfig {
             .headers(headers -> {
                 headers.contentSecurityPolicy(csp -> csp
                     .policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://localhost:* ws://localhost:*; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"));
-                headers.permissionsPolicy(permissions -> permissions
+                headers.permissionsPolicyHeader(permissions -> permissions
                     .policy("camera=(), microphone=(), geolocation=(), payment=()"));
                 headers.contentTypeOptions(contentTypeOptions -> {});
                 headers.frameOptions(frame -> frame.deny());

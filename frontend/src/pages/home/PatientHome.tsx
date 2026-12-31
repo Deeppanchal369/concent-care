@@ -13,6 +13,15 @@ import {
 import HealthTimeline from "../../components/patient/HealthTimeline";
 import DocumentCenter from "../../components/documents/DocumentCenter";
 import { triggerHaptic } from "../../utils/haptics";
+import {
+  BellIcon,
+  CheckIcon,
+  FileTextIcon,
+  HeartPulseIcon,
+  ShieldIcon,
+  StethoscopeIcon,
+  XIcon,
+} from "../../components/ui/Icons";
 
 export default function PatientHome() {
   const { t } = useTranslation();
@@ -36,6 +45,7 @@ export default function PatientHome() {
   const [durationHours, setDurationHours] = useState(1);
   const [grantSubmitting, setGrantSubmitting] = useState(false);
   const [grantSuccess, setGrantSuccess] = useState("");
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadData = async () => {
     setLoading(true);
@@ -64,7 +74,15 @@ export default function PatientHome() {
   };
 
   useEffect(() => {
-    loadData();
+    const timer = setTimeout(() => {
+      setNowMs(Date.now());
+      void loadData();
+    }, 0);
+    const tick = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(tick);
+    };
   }, []);
 
   const handleRevokeConsent = async (consentId: number) => {
@@ -111,7 +129,7 @@ export default function PatientHome() {
   );
 
   const pendingRequests = accessRequests.filter((r) => r.status === "PENDING");
-  const activeConsents = consents.filter((c) => c.status === "ACTIVE" && new Date(c.expiresAt).getTime() > Date.now());
+  const activeConsents = consents.filter((c) => c.status === "ACTIVE" && new Date(c.expiresAt).getTime() > nowMs);
 
   if (loading) {
     return (
@@ -127,13 +145,17 @@ export default function PatientHome() {
       {/* Notice Banner */}
       {grantSuccess && (
         <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 px-4 py-3 rounded-xl text-sm flex items-center justify-between animate-in fade-in">
-          <span>✓ {grantSuccess}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckIcon className="w-4 h-4 shrink-0" />
+            <span>{grantSuccess}</span>
+          </span>
           <button
             type="button"
             onClick={() => setGrantSuccess("")}
-            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 ml-4 cursor-pointer"
+            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 ml-4 cursor-pointer p-0.5"
+            aria-label="Dismiss"
           >
-            ✕
+            <XIcon className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -159,21 +181,18 @@ export default function PatientHome() {
       {/* ========================================================================= */}
       {activeView === "home" && (
         <div className="space-y-8 animate-in fade-in duration-150">
-          {/* Greeting Banner */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs">
-            <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider block">
-              {t("common.appName")}
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
-              {t("patient.greetingMorning")}, {patient?.fullName || t("common.roles.patient")} 👋
+          {/* Page Header */}
+          <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+              {t("patient.greetingMorning")}, {patient?.fullName || t("common.roles.patient")}
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {t("patient.howCanWeHelp")}
             </p>
           </div>
 
           {/* 4 Primary Action Tiles */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Tile 1: My Health */}
             <button
               type="button"
@@ -181,16 +200,16 @@ export default function PatientHome() {
                 setActiveView("health");
                 triggerHaptic(10);
               }}
-              className="btn-tactile text-left bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-xs transition space-y-3 cursor-pointer group"
+              className="btn-tactile text-left bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 rounded-lg transition space-y-2.5 cursor-pointer group"
             >
-              <div className="w-12 h-12 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal flex items-center justify-center text-2xl group-hover:scale-105 transition">
-                ❤️
+              <div className="w-9 h-9 rounded-md bg-slate-100 dark:bg-slate-800 text-teal dark:text-teal-400 flex items-center justify-center">
+                <HeartPulseIcon className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal transition">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-teal transition">
                   {t("patient.myHealthTitle")}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                   {t("patient.myHealthDesc")}
                 </p>
               </div>
@@ -203,16 +222,16 @@ export default function PatientHome() {
                 setActiveView("documents");
                 triggerHaptic(10);
               }}
-              className="btn-tactile text-left bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-xs transition space-y-3 cursor-pointer group"
+              className="btn-tactile text-left bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 rounded-lg transition space-y-2.5 cursor-pointer group"
             >
-              <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center text-2xl group-hover:scale-105 transition">
-                📄
+              <div className="w-9 h-9 rounded-md bg-slate-100 dark:bg-slate-800 text-teal dark:text-teal-400 flex items-center justify-center">
+                <FileTextIcon className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 transition">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-teal transition">
                   {t("patient.uploadReportTitle")}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                   {t("patient.uploadReportDesc")}
                 </p>
               </div>
@@ -225,16 +244,16 @@ export default function PatientHome() {
                 setActiveView("doctors");
                 triggerHaptic(10);
               }}
-              className="btn-tactile text-left bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-xs transition space-y-3 cursor-pointer group"
+              className="btn-tactile text-left bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 rounded-lg transition space-y-2.5 cursor-pointer group"
             >
-              <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 flex items-center justify-center text-2xl group-hover:scale-105 transition">
-                👨‍⚕️
+              <div className="w-9 h-9 rounded-md bg-slate-100 dark:bg-slate-800 text-teal dark:text-teal-400 flex items-center justify-center">
+                <StethoscopeIcon className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-purple-600 transition">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-teal transition">
                   {t("patient.myDoctorsTitle")}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                   {t("patient.myDoctorsDesc")}
                 </p>
               </div>
@@ -247,16 +266,16 @@ export default function PatientHome() {
                 setActiveView("permissions");
                 triggerHaptic(10);
               }}
-              className="btn-tactile text-left bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-xs transition space-y-3 cursor-pointer group"
+              className="btn-tactile text-left bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 rounded-lg transition space-y-2.5 cursor-pointer group"
             >
-              <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center text-2xl group-hover:scale-105 transition">
-                🛡️
+              <div className="w-9 h-9 rounded-md bg-slate-100 dark:bg-slate-800 text-teal dark:text-teal-400 flex items-center justify-center">
+                <ShieldIcon className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-600 transition">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-teal transition">
                   {t("patient.myPermissionsTitle")}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                   {t("patient.myPermissionsDesc")}
                 </p>
               </div>
@@ -264,9 +283,10 @@ export default function PatientHome() {
           </div>
 
           {/* "Needs Your Attention" Section (Only actual pending actions) */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <span>🔔</span> {t("patient.needsAttention")}
+              <BellIcon className="w-4 h-4 text-teal dark:text-teal-400" />
+              <span>{t("patient.needsAttention")}</span>
             </h2>
 
             {pendingRequests.length === 0 && activeConsents.length === 0 ? (
@@ -301,11 +321,11 @@ export default function PatientHome() {
 
                 {/* Active Consent Expiring Soon */}
                 {activeConsents.slice(0, 3).map((c) => {
-                  const minutesLeft = Math.max(0, Math.floor((new Date(c.expiresAt).getTime() - Date.now()) / 60000));
+                  const minutesLeft = Math.max(0, Math.floor((new Date(c.expiresAt).getTime() - nowMs) / 60000));
                   return (
                     <div
                       key={c.id}
-                      className="p-3 bg-slate-50 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 rounded-xl flex items-center justify-between gap-3 text-xs"
+                      className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 rounded-xl flex items-center justify-between gap-3 text-xs"
                     >
                       <div>
                         <span className="font-bold text-slate-900 dark:text-slate-100">{c.doctorName}</span>
@@ -327,7 +347,7 @@ export default function PatientHome() {
       {/* 2. SUB-VIEW: MY HEALTH */}
       {/* ========================================================================= */}
       {activeView === "health" && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6 animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-6 animate-in fade-in duration-150">
           <div>
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
               {t("patient.healthTimeline")}
@@ -359,7 +379,7 @@ export default function PatientHome() {
       {/* ========================================================================= */}
       {/* 4. SUB-VIEW: MY DOCTORS */}
       {activeView === "doctors" && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6 animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-6 animate-in fade-in duration-150">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -395,10 +415,10 @@ export default function PatientHome() {
             {filteredDoctors.map((doc) => (
               <div
                 key={doc.id}
-                className="p-4 bg-slate-50 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-2 text-xs"
+                className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 rounded-lg space-y-2 text-xs"
               >
-                <div className="w-10 h-10 rounded-full bg-teal/10 text-teal font-bold flex items-center justify-center text-sm">
-                  🩺
+                <div className="w-10 h-10 rounded-full bg-teal/10 text-teal dark:text-teal-400 flex items-center justify-center">
+                  <StethoscopeIcon className="w-4 h-4" />
                 </div>
                 <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">{doc.fullName}</h4>
                 <p className="text-slate-500">{doc.specialization} · {doc.departmentName || "General Care"}</p>
@@ -422,7 +442,7 @@ export default function PatientHome() {
       {/* ========================================================================= */}
       {/* 5. SUB-VIEW: MY PERMISSIONS */}
       {activeView === "permissions" && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6 animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-6 animate-in fade-in duration-150">
           <div>
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
               {t("patient.myPermissionsTitle")}
@@ -441,7 +461,7 @@ export default function PatientHome() {
               {activeConsents.map((c) => (
                 <div
                   key={c.id}
-                  className="p-4 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between gap-4 text-xs"
+                  className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between gap-4 text-xs"
                 >
                   <div>
                     <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">{c.doctorName}</h4>
@@ -464,7 +484,7 @@ export default function PatientHome() {
       {/* Modal: Grant Doctor Access */}
       {showGrantModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
             <h3 className="text-lg font-bold">{t("consent.giveAccessTitle")}</h3>
             <form onSubmit={handleGrantSubmit} className="space-y-3 text-xs">
               <div>

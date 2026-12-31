@@ -53,6 +53,9 @@ consentcare:
   services:
     risk-service-url: ${RISK_SERVICE_URL:http://localhost:8001}
     agent-service-url: ${AGENT_SERVICE_URL:http://localhost:8002}
+    internal-token: ${INTERNAL_SERVICE_TOKEN:}
+  security:
+    trust-proxy-headers: ${TRUST_PROXY_HEADERS:false}
   storage:
     upload-dir: ${UPLOAD_DIR:/app/uploads}
   cors:

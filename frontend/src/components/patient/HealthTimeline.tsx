@@ -2,6 +2,14 @@ import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Encounter, Diagnosis, Prescription, LabReport, Observation } from "../../api/client";
 import { triggerHaptic } from "../../utils/haptics";
+import {
+  ClipboardIcon,
+  FileTextIcon,
+  FlaskIcon,
+  HeartPulseIcon,
+  PillIcon,
+  StethoscopeIcon,
+} from "../ui/Icons";
 
 interface HealthTimelineProps {
   encounters: Encounter[];
@@ -143,12 +151,12 @@ export default function HealthTimeline({
 
   const getEventIcon = (type: UnifiedEvent["type"]) => {
     switch (type) {
-      case "ENCOUNTER": return "🩺";
-      case "DIAGNOSIS": return "📋";
-      case "MEDICATION": return "💊";
-      case "LAB": return "🧪";
-      case "VITAL": return "❤️";
-      default: return "📄";
+      case "ENCOUNTER": return <StethoscopeIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />;
+      case "DIAGNOSIS": return <ClipboardIcon className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />;
+      case "MEDICATION": return <PillIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />;
+      case "LAB": return <FlaskIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />;
+      case "VITAL": return <HeartPulseIcon className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />;
+      default: return <FileTextIcon className="w-3.5 h-3.5 text-slate-500" />;
     }
   };
 
@@ -184,7 +192,7 @@ export default function HealthTimeline({
 
       {/* Timeline Stream */}
       {filteredEvents.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+        <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-6">
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {t("common.noData")}
           </p>
@@ -199,7 +207,7 @@ export default function HealthTimeline({
               </div>
 
               {/* Event Card */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-1.5 transition hover:border-slate-300 dark:hover:border-slate-700">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 shadow-xs space-y-1.5 transition hover:border-slate-300 dark:hover:border-slate-700">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 block">
@@ -223,7 +231,7 @@ export default function HealthTimeline({
                 )}
 
                 {evt.details && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed bg-slate-50 dark:bg-slate-850 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 mt-1">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 mt-1">
                     {evt.details}
                   </p>
                 )}

@@ -37,16 +37,21 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
-        if (userRepository.existsByUsername(req.username())) {
-            throw new IllegalArgumentException("Username '" + req.username() + "' is already taken.");
+        String username = req.username().trim();
+        String email = req.email().trim().toLowerCase();
+
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException("Username '" + username + "' is already taken.");
         }
-        if (userRepository.existsByEmail(req.email())) {
-            throw new IllegalArgumentException("Email '" + req.email() + "' is already registered.");
+        if (userRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email '" + email + "' is already registered.");
         }
 
+        LocalDate dob = parseDateOfBirth(req.dateOfBirth());
+
         User user = User.builder()
-                .username(req.username().trim())
-                .email(req.email().trim().toLowerCase())
+                .username(username)
+                .email(email)
                 .passwordHash(passwordEncoder.encode(req.password()))
                 .fullName(req.fullName().trim())
                 .role(Role.PATIENT)
@@ -54,13 +59,6 @@ public class AuthService {
                 .createdAt(OffsetDateTime.now())
                 .build();
         user = userRepository.save(user);
-
-        LocalDate dob = null;
-        if (req.dateOfBirth() != null && !req.dateOfBirth().isBlank()) {
-            try {
-                dob = LocalDate.parse(req.dateOfBirth());
-            } catch (Exception ignored) {}
-        }
 
         Patient patient = Patient.builder()
                 .linkedUserId(user.getId())
@@ -81,7 +79,7 @@ public class AuthService {
 
         auditService.logAction(user.getUsername(), Role.PATIENT.name(), "REGISTER", "Patient", patient.getId().toString(), "SUCCESS", "Patient self-registration");
 
-        String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name());
+        String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name(), user.getTokenVersion());
         return new AuthResponse(token, user.getUsername(), user.getRole(), user.getFullName(), user.getId(), patient.getId());
     }
 
@@ -118,7 +116,7 @@ public class AuthService {
 
         auditService.logAction(user.getUsername(), user.getRole().name(), "LOGIN", "User", user.getId().toString(), "SUCCESS", "User login authenticated");
 
-        String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name());
+        String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name(), user.getTokenVersion());
         return new AuthResponse(token, user.getUsername(), user.getRole(), user.getFullName(), user.getId(), profileId);
     }
 
@@ -127,14 +125,18 @@ public class AuthService {
         if (admin.getRole() != Role.ADMIN) {
             throw new IllegalArgumentException("Only system administrators can onboard doctors.");
         }
-        if (userRepository.existsByUsername(req.username())) {
-            throw new IllegalArgumentException("Username '" + req.username() + "' is already taken.");
+        String username = req.username().trim();
+        String email = req.email().trim().toLowerCase();
+        String licenseNumber = req.licenseNumber().trim();
+
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException("Username '" + username + "' is already taken.");
         }
-        if (userRepository.existsByEmail(req.email())) {
-            throw new IllegalArgumentException("Email '" + req.email() + "' is already registered.");
+        if (userRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email '" + email + "' is already registered.");
         }
-        if (doctorRepository.findByLicenseNumber(req.licenseNumber()).isPresent()) {
-            throw new IllegalArgumentException("Medical license number '" + req.licenseNumber() + "' is already registered.");
+        if (doctorRepository.findByLicenseNumber(licenseNumber).isPresent()) {
+            throw new IllegalArgumentException("Medical license number '" + licenseNumber + "' is already registered.");
         }
 
         Department department = null;
@@ -144,8 +146,8 @@ public class AuthService {
         }
 
         User doctorUser = User.builder()
-                .username(req.username().trim())
-                .email(req.email().trim().toLowerCase())
+                .username(username)
+                .email(email)
                 .fullName(req.fullName().trim())
                 .passwordHash(passwordEncoder.encode(req.password()))
                 .role(Role.DOCTOR)
@@ -159,22 +161,13 @@ public class AuthService {
                 .specialization(req.specialization().trim())
                 .contactNumber(req.contactNumber())
                 .department(department)
-                .licenseNumber(req.licenseNumber().trim())
+                .licenseNumber(licenseNumber)
                 .build();
         doctor = doctorRepository.save(doctor);
 
         auditService.logAction(admin.getUsername(), Role.ADMIN.name(), "CREATE_DOCTOR", "Doctor", doctor.getId().toString(), "SUCCESS", "Doctor account provisioned");
 
-        return new DoctorSummary(
-                doctor.getId(),
-                doctorUser.getId(),
-                doctorUser.getFullName(),
-                doctorUser.getEmail(),
-                doctor.getSpecialization(),
-                doctor.getContactNumber(),
-                department != null ? department.getName() : "General",
-                doctor.getLicenseNumber()
-        );
+        return DoctorService.toDoctorSummary(doctor);
     }
 
     @Transactional
@@ -182,11 +175,14 @@ public class AuthService {
         if (admin.getRole() != Role.ADMIN) {
             throw new IllegalArgumentException("Only system administrators can onboard nurses.");
         }
-        if (userRepository.existsByUsername(req.username())) {
-            throw new IllegalArgumentException("Username '" + req.username() + "' is already taken.");
+        String username = req.username().trim();
+        String email = req.email().trim().toLowerCase();
+
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException("Username '" + username + "' is already taken.");
         }
-        if (userRepository.existsByEmail(req.email())) {
-            throw new IllegalArgumentException("Email '" + req.email() + "' is already registered.");
+        if (userRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email '" + email + "' is already registered.");
         }
 
         Department department = null;
@@ -196,8 +192,8 @@ public class AuthService {
         }
 
         User nurseUser = User.builder()
-                .username(req.username().trim())
-                .email(req.email().trim().toLowerCase())
+                .username(username)
+                .email(email)
                 .fullName(req.fullName().trim())
                 .passwordHash(passwordEncoder.encode(req.password()))
                 .role(Role.NURSE)
@@ -216,25 +212,12 @@ public class AuthService {
 
         auditService.logAction(admin.getUsername(), Role.ADMIN.name(), "CREATE_NURSE", "Nurse", nurse.getId().toString(), "SUCCESS", "Nurse account provisioned");
 
-        return new NurseSummary(
-                nurse.getId(),
-                nurseUser.getId(),
-                nurseUser.getFullName(),
-                nurseUser.getEmail(),
-                department != null ? department.getName() : "General",
-                nurse.getAvailabilityStatus(),
-                nurse.getContactNumber()
-        );
+        return NurseService.toNurseSummary(nurse);
     }
 
     @Transactional
     public Patient createWalkInPatient(CreateWalkInPatientRequest req, User staff) {
-        LocalDate dob = null;
-        if (req.dateOfBirth() != null && !req.dateOfBirth().isBlank()) {
-            try {
-                dob = LocalDate.parse(req.dateOfBirth());
-            } catch (Exception ignored) {}
-        }
+        LocalDate dob = parseDateOfBirth(req.dateOfBirth());
 
         Patient patient = Patient.builder()
                 .linkedUserId(null)
@@ -266,12 +249,8 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
 
         if (!active) {
-            if (target.getId().equals(admin.getId())) {
-                throw new IllegalArgumentException("Administrators cannot deactivate their own active account.");
-            }
-            if (target.getRole() == Role.ADMIN && userRepository.countByRoleAndActiveTrue(Role.ADMIN) <= 1) {
-                throw new IllegalArgumentException("Cannot deactivate the last active administrator account in the system.");
-            }
+            validateUserDeactivation(target, admin, userRepository);
+            target.setTokenVersion(target.getTokenVersion() + 1);
         }
 
         target.setActive(active);
@@ -294,6 +273,7 @@ public class AuthService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
 
         auditService.logAction(user.getUsername(), user.getRole().name(), "CHANGE_PASSWORD", "User", user.getId().toString(), "SUCCESS", "User changed account password");
@@ -323,36 +303,19 @@ public class AuthService {
             throw new IllegalArgumentException("Only administrators can view system user list.");
         }
         return userRepository.findAll().stream()
-                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getEmail(), u.getFullName(), u.getRole(), u.isActive(), u.getCreatedAt() != null ? u.getCreatedAt().toString() : ""))
+                .map(AuthService::toUserSummary)
                 .toList();
     }
 
     public List<DoctorSummary> listDoctors() {
         return doctorRepository.findAll().stream()
-                .map(d -> new DoctorSummary(
-                        d.getId(),
-                        d.getUser().getId(),
-                        d.getUser().getFullName(),
-                        d.getUser().getEmail(),
-                        d.getSpecialization(),
-                        d.getContactNumber(),
-                        d.getDepartment() != null ? d.getDepartment().getName() : "General",
-                        d.getLicenseNumber()
-                ))
+                .map(DoctorService::toDoctorSummary)
                 .toList();
     }
 
     public List<NurseSummary> listNurses() {
         return nurseRepository.findAll().stream()
-                .map(n -> new NurseSummary(
-                        n.getId(),
-                        n.getUser().getId(),
-                        n.getUser().getFullName(),
-                        n.getUser().getEmail(),
-                        n.getDepartment() != null ? n.getDepartment().getName() : "General",
-                        n.getAvailabilityStatus(),
-                        n.getContactNumber()
-                ))
+                .map(NurseService::toNurseSummary)
                 .toList();
     }
 
@@ -360,5 +323,37 @@ public class AuthService {
         return departmentRepository.findAll().stream()
                 .map(d -> new DepartmentSummary(d.getId(), d.getName(), d.getDescription()))
                 .toList();
+    }
+
+    public static void validateUserDeactivation(User target, User admin, UserRepository userRepository) {
+        if (target.getId().equals(admin.getId())) {
+            throw new IllegalArgumentException("Administrators cannot deactivate their own active account.");
+        }
+        if (target.getRole() == Role.ADMIN && userRepository.countByRoleAndActiveTrue(Role.ADMIN) <= 1) {
+            throw new IllegalArgumentException("Cannot deactivate the last active administrator account in the system.");
+        }
+    }
+
+    public static UserSummary toUserSummary(User u) {
+        return new UserSummary(
+                u.getId(),
+                u.getUsername(),
+                u.getEmail(),
+                u.getFullName(),
+                u.getRole(),
+                u.isActive(),
+                u.getCreatedAt() != null ? u.getCreatedAt().toString() : ""
+        );
+    }
+
+    private LocalDate parseDateOfBirth(String dateOfBirth) {
+        if (dateOfBirth == null || dateOfBirth.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(dateOfBirth.trim());
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Invalid dateOfBirth format. Expected YYYY-MM-DD.");
+        }
     }
 }

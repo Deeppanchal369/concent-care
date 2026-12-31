@@ -1,14 +1,23 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../context/AuthContext";
-import { useNotifications } from "../context/NotificationContext";
+import { useAuth } from "../context/useAuth";
+import { useNotifications } from "../context/useNotifications";
 import Logo from "./brand/Logo";
 import { usePageTitle } from "../hooks/usePageTitle";
 import ThemeToggle from "./ui/ThemeToggle";
 import LanguageToggle from "./ui/LanguageToggle";
 import VisualHelpModal from "./help/VisualHelpModal";
 import { triggerHaptic } from "../utils/haptics";
+import {
+  ActivityIcon,
+  BarChartIcon,
+  CheckIcon,
+  HeartPulseIcon,
+  InfoIcon,
+  UsersIcon,
+  XIcon,
+} from "./ui/Icons";
 
 export default function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
@@ -33,13 +42,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   };
 
   const getRoleBadgeClass = () => {
-    switch (user?.role) {
-      case "DOCTOR": return "bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800";
-      case "NURSE": return "bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800";
-      case "ADMIN": return "bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800";
-      case "PATIENT": return "bg-teal-50 dark:bg-teal-950/80 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800";
-      default: return "bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-slate-200";
-    }
+    return "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700";
   };
 
   const handleNotificationClick = async (n: { id: number; readStatus: boolean; referenceType?: string | null; referenceId?: string | null }) => {
@@ -59,8 +62,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-150 pb-16 md:pb-0">
       {/* Top Application Header */}
-      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 shadow-xs transition-colors duration-150">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 transition-colors duration-150">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
           {/* Brand & Workstation Badge */}
           <div className="flex items-center gap-4">
             <Link to="/dashboard" className="flex items-center gap-2 group focus-visible:ring-2 focus-visible:ring-teal rounded-lg">
@@ -80,10 +83,10 @@ export default function Shell({ children }: { children: ReactNode }) {
           <nav className="hidden md:flex items-center gap-1">
             <Link
               to="/dashboard"
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+              className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
                 location.pathname === "/dashboard" || location.pathname === "/"
-                  ? "bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-semibold"
-                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                  ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
               }`}
             >
               {t("common.nav.home")}
@@ -92,10 +95,10 @@ export default function Shell({ children }: { children: ReactNode }) {
             {user?.role === "ADMIN" && (
               <Link
                 to="/admin"
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
                   location.pathname === "/admin"
-                    ? "bg-teal/10 text-teal dark:text-teal-300"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
                 }`}
               >
                 {t("common.nav.oversight")}
@@ -173,7 +176,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                         className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
                         aria-label={t("common.actions.close")}
                       >
-                        ✕
+                        <XIcon className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -279,7 +282,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                 : "text-slate-500 dark:text-slate-400"
             }`}
           >
-            <span className="text-base">🏠</span>
+            <ActivityIcon className="w-4 h-4" />
             <span>{t("common.nav.home")}</span>
           </Link>
 
@@ -288,7 +291,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               to="/dashboard"
               className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"
             >
-              <span className="text-base">❤️</span>
+              <HeartPulseIcon className="w-4 h-4" />
               <span>{t("common.nav.myHealth")}</span>
             </Link>
           )}
@@ -298,7 +301,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               to="/dashboard"
               className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"
             >
-              <span className="text-base">👥</span>
+              <UsersIcon className="w-4 h-4" />
               <span>{t("common.nav.patients")}</span>
             </Link>
           )}
@@ -308,7 +311,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               to="/dashboard"
               className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"
             >
-              <span className="text-base">✅</span>
+              <CheckIcon className="w-4 h-4" />
               <span>{t("common.nav.myTasks")}</span>
             </Link>
           )}
@@ -322,7 +325,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   : "text-slate-500 dark:text-slate-400"
               }`}
             >
-              <span className="text-base">📊</span>
+              <BarChartIcon className="w-4 h-4" />
               <span>{t("common.nav.dashboard")}</span>
             </Link>
           )}
@@ -335,7 +338,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             }}
             className="flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"
           >
-            <span className="text-base">❓</span>
+            <InfoIcon className="w-4 h-4" />
             <span>{t("common.nav.help")}</span>
           </button>
         </nav>

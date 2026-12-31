@@ -1,10 +1,13 @@
 import os
 import sys
 import json
+import hmac
+import asyncio
 import logging
 from typing import Dict, Any, Optional
 import httpx
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +41,17 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+INTERNAL_SERVICE_TOKEN = os.getenv("INTERNAL_SERVICE_TOKEN", "").strip()
+
+
+@app.middleware("http")
+async def verify_internal_service_token(request: Request, call_next):
+    if INTERNAL_SERVICE_TOKEN and request.url.path != "/health" and request.method != "OPTIONS":
+        provided = request.headers.get("X-Internal-Token", "")
+        if not hmac.compare_digest(provided, INTERNAL_SERVICE_TOKEN):
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized internal service request"})
+    return await call_next(request)
+
 
 @app.get("/health")
 def health():
@@ -58,6 +72,64 @@ def health():
     }
 
 
+_PLACEHOLDER_VALUES = {"string", "number", "object", "example", "test", "unknown", ""}
+
+
+def _sanitize_placeholder(value: Any, fallback: str) -> str:
+    if not value or str(value).lower().strip() in _PLACEHOLDER_VALUES:
+        return fallback
+    return str(value)
+
+
+def _build_agent_response(
+    document_id: int,
+    patient_id: int,
+    category: str,
+    summary_result: Dict[str, Any],
+    extracted_text: str,
+    method: str,
+    status: str,
+    default_report_type: Optional[str] = None,
+) -> Dict[str, Any]:
+    fallback_type = default_report_type or (
+        category.replace("_", " ").title() if category not in ("OTHER", "") else "Not detected"
+    )
+    report_type = _sanitize_placeholder(summary_result.get("documentType"), fallback_type)
+    symptoms = _sanitize_placeholder(summary_result.get("symptomsMentioned"), "Not detected")
+
+    return {
+        "document_id": document_id,
+        "patient_id": patient_id,
+        "report_type": report_type,
+        "summary": summary_result.get("summary", "Document processed."),
+        "key_findings": summary_result.get("keyFindings", []),
+        "lab_results": summary_result.get("labResults", []),
+        "medications": summary_result.get("medications", []),
+        "diagnoses": summary_result.get("diagnosesMentioned", []),
+        "symptoms": symptoms,
+        "extracted_text": extracted_text,
+        "extraction_method": method,
+        "extraction_status": status,
+        "model_provider": summary_result.get("modelProvider", "local-nlp"),
+        "model_version": "1.0.0",
+        "structured_json": json.dumps(summary_result),
+        "disclaimer": "AI-assisted — verify against original document."
+    }
+
+
+def _extract_and_summarize(
+    file_bytes: bytes, actual_name: str, mime_type: str, category: str
+) -> tuple[Dict[str, Any], str, str, str]:
+    extracted_text, method, status = DocumentTextExtractor.extract_from_bytes(
+        file_bytes, actual_name, mime_type
+    )
+    entities = ClinicalEntityExtractor.extract(extracted_text)
+    summary_result = ClinicalDocumentSummarizer.summarize(
+        extracted_text, actual_name, category, entities
+    )
+    return summary_result, extracted_text, method, status
+
+
 @app.post("/agent/process-file")
 async def process_file(
     file: UploadFile = File(...),
@@ -66,7 +138,7 @@ async def process_file(
     category: str = Form("OTHER"),
     file_name: Optional[str] = Form(None)
 ):
-    actual_name = file_name if file_name else file.filename
+    actual_name = file_name if file_name else (file.filename or "document")
     try:
         file_bytes = await file.read()
     except Exception as e:
@@ -108,8 +180,11 @@ Output strictly in valid JSON matching this schema:
     "uncertainItems": ["Any ambiguous handwriting items"]
 }}"""
             try:
-                vision_res = gemini.generate_structured_vision(
-                    vision_prompt, file_bytes, mime_type or "image/jpeg"
+                vision_res = await asyncio.to_thread(
+                    gemini.generate_structured_vision,
+                    vision_prompt,
+                    file_bytes,
+                    mime_type or "image/jpeg"
                 )
                 if vision_res and (vision_res.get("medications") or vision_res.get("summary") or vision_res.get("diagnosesMentioned")):
                     summary_result = vision_res
@@ -125,40 +200,19 @@ Output strictly in valid JSON matching this schema:
 
     # 2. Text Extraction & Fallback Pipeline (PDFs, DOCX, TXT, or when vision is offline)
     if not summary_result:
-        extracted_text, method, status = DocumentTextExtractor.extract_from_bytes(
-            file_bytes, actual_name, mime_type
-        )
-        entities = ClinicalEntityExtractor.extract(extracted_text)
-        summary_result = ClinicalDocumentSummarizer.summarize(
-            extracted_text, actual_name, category, entities
+        summary_result, extracted_text, method, status = await asyncio.to_thread(
+            _extract_and_summarize, file_bytes, actual_name, mime_type, category
         )
 
-    report_type = summary_result.get("documentType")
-    if not report_type or str(report_type).lower().strip() in ["string", "number", "object", "example", "test", "unknown", ""]:
-        report_type = category.replace("_", " ").title() if category not in ("OTHER", "") else "Not detected"
-
-    symptoms = summary_result.get("symptomsMentioned")
-    if not symptoms or str(symptoms).lower().strip() in ["string", "number", "object", "example", "test", "unknown", ""]:
-        symptoms = "Not detected"
-
-    return {
-        "document_id": document_id,
-        "patient_id": patient_id,
-        "report_type": report_type,
-        "summary": summary_result.get("summary", "Document processed."),
-        "key_findings": summary_result.get("keyFindings", []),
-        "lab_results": summary_result.get("labResults", []),
-        "medications": summary_result.get("medications", []),
-        "diagnoses": summary_result.get("diagnosesMentioned", []),
-        "symptoms": symptoms,
-        "extracted_text": extracted_text,
-        "extraction_method": method,
-        "extraction_status": status,
-        "model_provider": summary_result.get("modelProvider", "local-nlp"),
-        "model_version": "1.0.0",
-        "structured_json": json.dumps(summary_result),
-        "disclaimer": "AI-assisted — verify against original document."
-    }
+    return _build_agent_response(
+        document_id=document_id,
+        patient_id=patient_id,
+        category=category,
+        summary_result=summary_result,
+        extracted_text=extracted_text,
+        method=method,
+        status=status,
+    )
 
 
 @app.post("/agent/process-document")
@@ -172,24 +226,16 @@ def process_document(payload: Dict[str, Any]):
     entities = ClinicalEntityExtractor.extract(text)
     summary_result = ClinicalDocumentSummarizer.summarize(text, file_name, category, entities)
 
-    return {
-        "document_id": doc_id,
-        "patient_id": patient_id,
-        "report_type": summary_result.get("documentType", category),
-        "summary": summary_result.get("summary", "Clinical document processed."),
-        "key_findings": summary_result.get("keyFindings", []),
-        "lab_results": summary_result.get("labResults", []),
-        "medications": summary_result.get("medications", []),
-        "diagnoses": summary_result.get("diagnosesMentioned", []),
-        "symptoms": summary_result.get("symptomsMentioned", "Not detected"),
-        "extracted_text": text,
-        "extraction_method": "DIRECT_TEXT",
-        "extraction_status": "READY" if text.strip() else "NEEDS_REVIEW",
-        "model_provider": summary_result.get("modelProvider", "local-nlp"),
-        "model_version": "1.0.0",
-        "structured_json": json.dumps(summary_result),
-        "disclaimer": "AI-assisted — verify against original document."
-    }
+    return _build_agent_response(
+        document_id=doc_id,
+        patient_id=patient_id,
+        category=category,
+        summary_result=summary_result,
+        extracted_text=text,
+        method="DIRECT_TEXT",
+        status="READY" if text.strip() else "NEEDS_REVIEW",
+        default_report_type=category,
+    )
 
 
 @app.post("/agent/synthesize-clinical-insights")

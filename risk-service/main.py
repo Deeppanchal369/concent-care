@@ -1,11 +1,13 @@
 import os
 import sys
 import json
+import hmac
 from typing import Dict, Optional, Any, List
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -36,6 +38,17 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"]
 )
+
+INTERNAL_SERVICE_TOKEN = os.getenv("INTERNAL_SERVICE_TOKEN", "").strip()
+
+
+@app.middleware("http")
+async def verify_internal_service_token(request: Request, call_next):
+    if INTERNAL_SERVICE_TOKEN and request.url.path != "/health" and request.method != "OPTIONS":
+        provided = request.headers.get("X-Internal-Token", "")
+        if not hmac.compare_digest(provided, INTERNAL_SERVICE_TOKEN):
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized internal service request"})
+    return await call_next(request)
 
 _bundle = None
 _metrics = None

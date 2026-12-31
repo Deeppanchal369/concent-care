@@ -141,32 +141,36 @@ public class AdminService {
                     }
                     return true;
                 })
-                .map(u -> new UserSummary(
-                        u.getId(),
-                        u.getUsername(),
-                        u.getEmail(),
-                        u.getFullName(),
-                        u.getRole(),
-                        u.isActive(),
-                        u.getCreatedAt() != null ? u.getCreatedAt().toString() : ""
-                ))
+                .map(AuthService::toUserSummary)
                 .toList();
     }
 
     public Map<String, Object> listUsersPaged(String query, String roleStr, Boolean active, int page, int size) {
-        List<UserSummary> all = listUsers(query, roleStr, active);
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 100);
-        int totalElements = all.size();
-        int totalPages = (totalElements == 0) ? 0 : (int) Math.ceil((double) totalElements / safeSize);
-        int fromIndex = Math.min(safePage * safeSize, totalElements);
-        int toIndex = Math.min(fromIndex + safeSize, totalElements);
-        List<UserSummary> pageContent = all.subList(fromIndex, toIndex);
+        String q = (query != null && !query.isBlank()) ? query.trim() : null;
+        Role roleFilter = null;
+        if (roleStr != null && !roleStr.isBlank()) {
+            try {
+                roleFilter = Role.valueOf(roleStr.trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                Map<String, Object> empty = new LinkedHashMap<>();
+                empty.put("content", List.of());
+                empty.put("totalElements", 0L);
+                empty.put("totalPages", 0);
+                empty.put("number", safePage);
+                empty.put("size", safeSize);
+                return empty;
+            }
+        }
+
+        Page<User> userPage = userRepository.searchUsersPaged(q, roleFilter, active, PageRequest.of(safePage, safeSize, Sort.by("id").ascending()));
+        List<UserSummary> pageContent = userPage.getContent().stream().map(AuthService::toUserSummary).toList();
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("content", pageContent);
-        res.put("totalElements", totalElements);
-        res.put("totalPages", totalPages);
+        res.put("totalElements", userPage.getTotalElements());
+        res.put("totalPages", userPage.getTotalPages());
         res.put("number", safePage);
         res.put("size", safeSize);
         return res;
@@ -175,15 +179,7 @@ public class AdminService {
     public UserSummary getUser(Long id) {
         User u = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
-        return new UserSummary(
-                u.getId(),
-                u.getUsername(),
-                u.getEmail(),
-                u.getFullName(),
-                u.getRole(),
-                u.isActive(),
-                u.getCreatedAt() != null ? u.getCreatedAt().toString() : ""
-        );
+        return AuthService.toUserSummary(u);
     }
 
     @Transactional
@@ -203,12 +199,8 @@ public class AdminService {
         }
         if (req.active() != null) {
             if (!req.active()) {
-                if (target.getId().equals(admin.getId())) {
-                    throw new IllegalArgumentException("Administrators cannot deactivate their own active account.");
-                }
-                if (target.getRole() == Role.ADMIN && userRepository.countByRoleAndActiveTrue(Role.ADMIN) <= 1) {
-                    throw new IllegalArgumentException("Cannot deactivate the last active administrator account in the system.");
-                }
+                AuthService.validateUserDeactivation(target, admin, userRepository);
+                target.setTokenVersion(target.getTokenVersion() + 1);
             }
             target.setActive(req.active());
         }
@@ -217,15 +209,7 @@ public class AdminService {
         auditService.logAction(admin.getUsername(), Role.ADMIN.name(), "UPDATE_USER_PROFILE",
                 "User", userId.toString(), "SUCCESS", "Updated profile for user " + target.getUsername());
 
-        return new UserSummary(
-                target.getId(),
-                target.getUsername(),
-                target.getEmail(),
-                target.getFullName(),
-                target.getRole(),
-                target.isActive(),
-                target.getCreatedAt() != null ? target.getCreatedAt().toString() : ""
-        );
+        return AuthService.toUserSummary(target);
     }
 
     @Transactional
@@ -234,6 +218,7 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
 
         target.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        target.setTokenVersion(target.getTokenVersion() + 1);
         userRepository.save(target);
         loginAttemptService.recordSuccess(target.getUsername());
 
@@ -244,23 +229,13 @@ public class AdminService {
 
     public List<DoctorCareTeamSummary> listDoctorsWithCareTeams() {
         List<Doctor> doctors = doctorRepository.findAll();
+        Map<Long, List<DoctorNurseAssignment>> byDoctor = assignmentRepository.findByActiveTrue().stream()
+                .collect(java.util.stream.Collectors.groupingBy(a -> a.getDoctor().getId()));
         List<DoctorCareTeamSummary> result = new ArrayList<>();
 
         for (Doctor d : doctors) {
-            List<DoctorNurseAssignment> assignments = assignmentRepository.findByDoctorIdAndActiveTrue(d.getId());
-            List<NurseSummary> nurses = assignments.stream()
-                    .map(a -> {
-                        Nurse n = a.getNurse();
-                        return new NurseSummary(
-                                n.getId(),
-                                n.getUser().getId(),
-                                n.getUser().getFullName(),
-                                n.getUser().getEmail(),
-                                n.getDepartment() != null ? n.getDepartment().getName() : "General",
-                                n.getAvailabilityStatus(),
-                                n.getContactNumber()
-                        );
-                    })
+            List<NurseSummary> nurses = byDoctor.getOrDefault(d.getId(), List.of()).stream()
+                    .map(a -> NurseService.toNurseSummary(a.getNurse()))
                     .toList();
 
             result.add(new DoctorCareTeamSummary(
@@ -312,12 +287,13 @@ public class AdminService {
 
     public List<NurseDetailSummary> listNursesWithDetails() {
         List<Nurse> nurses = nurseRepository.findAll();
+        Map<Long, List<DoctorNurseAssignment>> byNurse = assignmentRepository.findByActiveTrue().stream()
+                .collect(java.util.stream.Collectors.groupingBy(a -> a.getNurse().getId()));
         List<NurseDetailSummary> result = new ArrayList<>();
 
         for (Nurse n : nurses) {
             long activeTasks = nurseTaskRepository.countByNurseIdAndStatusIn(n.getId(), List.of("PENDING", "IN_PROGRESS", "ASSIGNED"));
-            List<DoctorNurseAssignment> assignments = assignmentRepository.findByNurseIdAndActiveTrue(n.getId());
-            List<String> doctorNames = assignments.stream()
+            List<String> doctorNames = byNurse.getOrDefault(n.getId(), List.of()).stream()
                     .map(a -> a.getDoctor().getUser().getFullName())
                     .toList();
 

@@ -43,6 +43,8 @@ const STREAM_CONFIGS: StreamConfig[] = [
   },
 ];
 
+import { CheckIcon } from "./ui/Icons";
+
 export default function CareCircleVisual() {
   const { t } = useTranslation();
   const [activeStream, setActiveStream] = useState<FlowStreamId>("permissions");
@@ -64,7 +66,7 @@ export default function CareCircleVisual() {
   return (
     <div className="w-full space-y-6">
       {/* Compact Healthcare Hero Panel */}
-      <div className="bg-slate-900 dark:bg-slate-950 text-white rounded-2xl p-5 sm:p-6 border border-slate-800 shadow-md">
+      <div className="bg-slate-900 dark:bg-slate-950 text-white rounded-lg p-5 sm:p-6 border border-slate-800 shadow-md">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-300 text-[11px] font-bold tracking-wide uppercase border border-teal-500/30">
@@ -92,7 +94,7 @@ export default function CareCircleVisual() {
       </div>
 
       {/* Segmented Flow Navigation Bar */}
-      <div className="bg-slate-100 dark:bg-slate-900/90 p-1.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-2xs">
+      <div className="bg-slate-100 dark:bg-slate-900/90 p-1.5 rounded-lg border border-slate-200/90 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-1.5 overflow-x-auto p-0.5">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2.5 shrink-0 hidden md:inline">
             {t("careCircle.exploreFlow", "Explore Flow:")}
@@ -131,7 +133,7 @@ export default function CareCircleVisual() {
       {/* 3-Column Role Canvas with Balanced Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 relative">
         {/* 1. Patient Role Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between hover:border-teal-500/50 transition">
+        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between hover:border-teal-500/50 transition">
           <div className="space-y-4">
             {/* Card Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -169,7 +171,7 @@ export default function CareCircleVisual() {
                 ],
               }) as string[]).map((bullet, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="text-teal font-bold shrink-0">✓</span>
+                  <CheckIcon className="w-3.5 h-3.5 text-teal shrink-0" />
                   <span className="leading-tight">{bullet}</span>
                 </li>
               ))}
@@ -189,7 +191,7 @@ export default function CareCircleVisual() {
 
         {/* Subtle Flow Connector Arrow 1 (Desktop) */}
         <div className="hidden lg:flex absolute left-[32.5%] top-1/2 -translate-y-1/2 z-10 items-center justify-center pointer-events-none">
-          <div className="w-7 h-7 rounded-full bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-400 shadow-2xs">
+          <div className="w-7 h-7 rounded-full bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-400 shadow-2xs">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
@@ -197,7 +199,7 @@ export default function CareCircleVisual() {
         </div>
 
         {/* 2. Doctor Role Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between hover:border-blue-500/50 transition">
+        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between hover:border-blue-500/50 transition">
           <div className="space-y-4">
             {/* Card Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -235,7 +237,7 @@ export default function CareCircleVisual() {
                 ],
               }) as string[]).map((bullet, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="text-blue-600 dark:text-blue-400 font-bold shrink-0">✓</span>
+                  <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span className="leading-tight">{bullet}</span>
                 </li>
               ))}
@@ -255,7 +257,7 @@ export default function CareCircleVisual() {
 
         {/* Subtle Flow Connector Arrow 2 (Desktop) */}
         <div className="hidden lg:flex absolute left-[65.8%] top-1/2 -translate-y-1/2 z-10 items-center justify-center pointer-events-none">
-          <div className="w-7 h-7 rounded-full bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-400 shadow-2xs">
+          <div className="w-7 h-7 rounded-full bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-400 shadow-2xs">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
@@ -263,7 +265,7 @@ export default function CareCircleVisual() {
         </div>
 
         {/* 3. Nurse Role Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between hover:border-emerald-500/50 transition">
+        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between hover:border-emerald-500/50 transition">
           <div className="space-y-4">
             {/* Card Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -301,7 +303,7 @@ export default function CareCircleVisual() {
                 ],
               }) as string[]).map((bullet, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold shrink-0">✓</span>
+                  <CheckIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="leading-tight">{bullet}</span>
                 </li>
               ))}
@@ -321,7 +323,7 @@ export default function CareCircleVisual() {
       </div>
 
       {/* Active Flow Summary Banner */}
-      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+      <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className={`text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg border ${currentCfg.colorClass.activeBadge}`}>
             {streamName}

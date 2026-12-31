@@ -5,9 +5,11 @@ import com.consentcare.core.model.Doctor;
 import com.consentcare.core.model.User;
 import com.consentcare.core.repository.ClinicalIntelligenceRunRepository;
 import com.consentcare.core.repository.DoctorRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -51,7 +53,7 @@ public class ClinicalIntelligenceService {
                     .uri("/predict/longitudinal")
                     .bodyValue(longitudinalData)
                     .retrieve()
-                    .bodyToMono(Map.class)
+                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
                     .block();
         } catch (Exception e) {
             log.warn("Risk service longitudinal endpoint unavailable, using fallback: {}", e.getMessage());
@@ -74,7 +76,7 @@ public class ClinicalIntelligenceService {
                     .uri("/agent/synthesize-clinical-insights")
                     .bodyValue(longitudinalData)
                     .retrieve()
-                    .bodyToMono(Map.class)
+                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
                     .block();
         } catch (Exception e) {
             log.warn("Agent service clinical synthesis unavailable, using deterministic fallback: {}", e.getMessage());
@@ -169,7 +171,7 @@ public class ClinicalIntelligenceService {
                     m.put("trend_progression_analysis", run.getTrendsJson());
                     m.put("future_risk_stratification", run.getRiskSignalsJson());
                     try {
-                        m.put("symptoms_to_monitor", objectMapper.readValue(run.getSymptomsToMonitorJson(), List.class));
+                        m.put("symptoms_to_monitor", objectMapper.readValue(run.getSymptomsToMonitorJson(), new TypeReference<List<String>>() {}));
                     } catch (Exception e) {
                         m.put("symptoms_to_monitor", List.of());
                     }
@@ -183,8 +185,10 @@ public class ClinicalIntelligenceService {
         boolean isGu = "gu".equalsIgnoreCase(language);
         Map<String, Object> res = new LinkedHashMap<>();
         int encounterCount = ((List<?>) data.getOrDefault("encounters_timeline", List.of())).size();
-        List<String> diags = (List<String>) data.getOrDefault("diagnoses", List.of());
-        List<String> meds = (List<String>) data.getOrDefault("medications", List.of());
+        List<?> rawDiags = (data.get("diagnoses") instanceof List<?> list) ? list : List.of();
+        List<String> diags = rawDiags.stream().map(String::valueOf).toList();
+        List<?> rawMeds = (data.get("medications") instanceof List<?> list) ? list : List.of();
+        List<String> meds = rawMeds.stream().map(String::valueOf).toList();
         String traj = String.valueOf(risk.getOrDefault("trajectory", "STABLE"));
         String rLabel = String.valueOf(risk.getOrDefault("risk_label", "MODERATE"));
         String modelName = String.valueOf(risk.getOrDefault("model_name", "readmission-30d-uci-legacy"));

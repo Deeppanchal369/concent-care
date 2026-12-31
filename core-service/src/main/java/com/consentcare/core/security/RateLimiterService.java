@@ -47,9 +47,12 @@ public class RateLimiterService {
         }
     }
 
+    private static final int MAX_BUCKETS = 10_000;
+    private static final long STALE_BUCKET_IDLE_MS = 300_000L; // 5 minutes
+
     private static class TokenBucket {
         private double tokens;
-        private long lastRefillTimestamp;
+        private volatile long lastRefillTimestamp;
 
         TokenBucket(long capacity) {
             this.tokens = capacity;
@@ -93,9 +96,18 @@ public class RateLimiterService {
     private final ConcurrentHashMap<String, TokenBucket> buckets = new ConcurrentHashMap<>();
 
     private void evictStaleBucketsIfLarge() {
-        if (buckets.size() > 2000) {
-            long cutoff = System.currentTimeMillis() - 300_000L; // 5 minutes inactivity
+        if (buckets.size() > 1000) {
+            long cutoff = System.currentTimeMillis() - STALE_BUCKET_IDLE_MS;
             buckets.entrySet().removeIf(e -> e.getValue().lastRefillTimestamp < cutoff);
+        }
+        if (buckets.size() >= MAX_BUCKETS) {
+            // Hard memory cap fallback: trim oldest entries when under bucket-flood pressure
+            int toRemove = buckets.size() - MAX_BUCKETS + 100;
+            var it = buckets.keySet().iterator();
+            while (it.hasNext() && toRemove-- > 0) {
+                it.next();
+                it.remove();
+            }
         }
     }
 

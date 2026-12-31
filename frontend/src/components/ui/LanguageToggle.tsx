@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { setAppLanguage } from "../../i18n";
 import { triggerHaptic } from "../../utils/haptics";
+import { GlobeIcon } from "./Icons";
 
 export default function LanguageToggle() {
   const { i18n } = useTranslation();
@@ -20,7 +21,7 @@ export default function LanguageToggle() {
       title={currentLang === "en" ? "ગુજરાતીમાં જુઓ" : "Switch to English"}
       aria-label="Toggle language"
     >
-      <span className="text-[11px] opacity-75">🌐</span>
+      <GlobeIcon className="w-3.5 h-3.5 opacity-75" />
       <span>{currentLang === "en" ? "ગુજરાતી" : "English"}</span>
     </button>
   );

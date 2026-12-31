@@ -34,13 +34,4 @@ public class ConsentWorkflowService {
 
         return ConsentStatus.ACTIVE;
     }
-
-    /** True only for states from which access may legitimately be granted. */
-    public boolean isAccessPermitted(ConsentStatus state) {
-        return state == ConsentStatus.ACTIVE || state == ConsentStatus.EXPIRING_SOON;
-    }
-
-    public String statusLabel(Consent consent) {
-        return deriveState(consent).name();
-    }
 }

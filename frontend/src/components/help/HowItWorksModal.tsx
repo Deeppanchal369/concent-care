@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { AlertTriangleIcon } from "../ui/Icons";
 import { triggerHaptic } from "../../utils/haptics";
 
 interface HowItWorksModalProps {
@@ -29,6 +30,7 @@ export default function HowItWorksModal({ isOpen, onClose }: HowItWorksModalProp
   const handleClose = useCallback(() => {
     triggerHaptic(10);
     stopPlayback();
+    setVideoError(false);
     onClose();
   }, [stopPlayback, onClose]);
 
@@ -38,9 +40,6 @@ export default function HowItWorksModal({ isOpen, onClose }: HowItWorksModalProp
       stopPlayback();
       return;
     }
-
-    // Reset error state on fresh open
-    setVideoError(false);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -145,7 +144,7 @@ export default function HowItWorksModal({ isOpen, onClose }: HowItWorksModalProp
             /* Graceful Fallback Container when video fails to load */
             <div className="p-6 text-center max-w-lg mx-auto space-y-4">
               <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center text-2xl shadow-inner">
-                ⚠️
+                <AlertTriangleIcon className="w-4 h-4 inline-block" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-white mb-1">

@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { friendlyError } from "../api/errors";
 import Logo from "../components/brand/Logo";
 import { usePageTitle } from "../hooks/usePageTitle";
 import ThemeToggle from "../components/ui/ThemeToggle";
 import LanguageToggle from "../components/ui/LanguageToggle";
+import { CheckIcon, InfoIcon } from "../components/ui/Icons";
 import VisualHelpModal from "../components/help/VisualHelpModal";
 import { triggerHaptic } from "../utils/haptics";
 
@@ -123,7 +124,7 @@ export default function Register() {
 
       {/* Main Registration Card */}
       <div className="max-w-md w-full mx-auto my-auto py-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 transition-colors duration-150">
+        <div className="bg-white dark:bg-slate-900 rounded-lg shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 transition-colors duration-150">
           {!accountReady ? (
             <>
               {/* Stepper Header */}
@@ -435,7 +436,7 @@ export default function Register() {
                   }}
                   className="text-xs font-semibold text-teal hover:text-teal-dark dark:text-teal-400 hover:underline mb-2 block mx-auto cursor-pointer"
                 >
-                  ❓ {t("auth.needHelp")} — {t("help.title")}
+                  <span className="inline-flex items-center gap-1.5"><InfoIcon className="w-3.5 h-3.5" /><span>{t("auth.needHelp")} — {t("help.title")}</span></span>
                 </button>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
                   {t("auth.alreadyHaveAccount")}{" "}
@@ -449,7 +450,7 @@ export default function Register() {
             /* REGISTRATION COMPLETE SCREEN */
             <div className="text-center py-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
               <div className="w-16 h-16 mx-auto rounded-full bg-teal-50 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center text-3xl font-bold shadow-xs">
-                ✓
+                <CheckIcon className="w-5 h-5" />
               </div>
               <h2 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
                 {t("auth.accountReady")}

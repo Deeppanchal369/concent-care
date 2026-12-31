@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -34,9 +36,19 @@ public class NotificationService {
 
         notification = notificationRepository.save(notification);
 
-        // Push real-time event via SSE to user
+        // Push real-time event via SSE only after DB commit so rolled-back events are never emitted
+        // and slow SSE clients never hold DB transactions/connections open.
         NotificationResponse dto = toDto(notification);
-        sseService.emitToUser(recipientUserId, type, dto);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    sseService.emitToUser(recipientUserId, type, dto);
+                }
+            });
+        } else {
+            sseService.emitToUser(recipientUserId, type, dto);
+        }
 
         return notification;
     }

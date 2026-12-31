@@ -6,6 +6,7 @@ import com.consentcare.core.repository.RiskPredictionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -86,7 +87,7 @@ public class RiskService {
                     .uri("/predict")
                     .bodyValue(features)
                     .retrieve()
-                    .bodyToMono(Map.class)
+                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
                     .block();
 
             String status = (String) mlResult.getOrDefault("status", "COMPLETED");
@@ -156,7 +157,7 @@ public class RiskService {
 
     public Map<String, Object> getModelMetrics() {
         try {
-            return riskServiceClient.get().uri("/model/metrics").retrieve().bodyToMono(Map.class).block();
+            return riskServiceClient.get().uri("/model/metrics").retrieve().bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {}).block();
         } catch (Exception e) {
             log.warn("Could not retrieve metrics from risk-service: {}", e.getMessage());
             return Map.of("error", "Metrics unavailable");

@@ -1,35 +1,13 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "../api/client";
-
-interface AuthUser {
-  username: string;
-  role: string;
-  fullName: string;
-}
-
-interface AuthContextValue {
-  user: AuthUser | null;
-  login: (username: string, password: string) => Promise<void>;
-  register: (data: {
-    username: string;
-    password: string;
-    fullName: string;
-    email: string;
-    phone?: string;
-    dateOfBirth?: string;
-    gender?: string;
-  }) => Promise<void>;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+import { AuthContext, type AuthUser } from "./useAuth";
 
 function loadStoredUser(): AuthUser | null {
   try {
     const raw = localStorage.getItem("cc_user");
     return raw ? JSON.parse(raw) : null;
-  } catch (e) {
+  } catch {
     localStorage.removeItem("cc_user");
     return null;
   }
@@ -81,10 +59,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
-  return ctx;
 }

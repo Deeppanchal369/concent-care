@@ -69,10 +69,9 @@ public class FhirService {
         return bundle;
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, Object> parseJson(String jsonStr) {
         try {
-            return objectMapper.readValue(jsonStr, Map.class);
+            return objectMapper.readValue(jsonStr, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
         } catch (Exception e) {
             log.error("Failed to parse FHIR JSON", e);
             return Map.of("raw", jsonStr);

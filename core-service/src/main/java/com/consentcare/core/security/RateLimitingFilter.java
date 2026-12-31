@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.lang.NonNull;
@@ -30,6 +31,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private final RateLimiterService rateLimiterService;
     private final ObjectMapper objectMapper;
+
+    @Value("${consentcare.security.trust-proxy-headers:false}")
+    private boolean trustProxyHeaders;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -97,13 +101,15 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private String extractClientIp(HttpServletRequest request) {
         String remoteAddr = request.getRemoteAddr();
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            String[] parts = xff.split(",");
-            // Pick rightmost IP added by trusted reverse proxy (nginx/docker gateway)
-            String rightmost = parts[parts.length - 1].trim();
-            if (!rightmost.isBlank()) {
-                return rightmost;
+        if (trustProxyHeaders) {
+            String xff = request.getHeader("X-Forwarded-For");
+            if (xff != null && !xff.isBlank()) {
+                String[] parts = xff.split(",");
+                // Pick rightmost IP added by trusted reverse proxy (nginx/docker gateway)
+                String rightmost = parts[parts.length - 1].trim();
+                if (!rightmost.isBlank()) {
+                    return rightmost;
+                }
             }
         }
         return remoteAddr != null ? remoteAddr : "127.0.0.1";

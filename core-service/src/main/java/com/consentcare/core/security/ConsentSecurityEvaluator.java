@@ -125,10 +125,6 @@ public class ConsentSecurityEvaluator {
         return false;
     }
 
-    public boolean canAccessPatientCategory(Authentication authentication, Long patientId, String categoryName) {
-        return canAccessPatient(authentication, patientId, categoryName);
-    }
-
     private boolean matchesCategory(ConsentCategory granted, ConsentCategory requested) {
         if (granted == ConsentCategory.ENTIRE_RECORD) return true;
         if (granted == requested) return true;

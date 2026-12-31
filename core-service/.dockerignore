@@ -1,0 +1,5 @@
+target/
+!target/core-service-1.0.0.jar
+.git/
+*.log
+.DS_Store

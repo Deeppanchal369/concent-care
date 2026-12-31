@@ -4,6 +4,7 @@ import com.consentcare.core.dto.FactDtos.*;
 import com.consentcare.core.model.*;
 import com.consentcare.core.repository.*;
 import com.consentcare.core.security.ConsentSecurityEvaluator;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -498,7 +499,7 @@ public class ClinicalFactNormalizationService {
             return decision.editedData();
         }
         try {
-            return objectMapper.readValue(fact.getExtractedDataJson(), Map.class);
+            return objectMapper.readValue(fact.getExtractedDataJson(), new TypeReference<Map<String, Object>>() {});
         } catch (Exception e) {
             return Map.of();
         }
@@ -561,8 +562,8 @@ public class ClinicalFactNormalizationService {
         Map<String, Object> extracted = Map.of();
         Map<String, Object> confirmed = null;
         try {
-            if (f.getExtractedDataJson() != null) extracted = objectMapper.readValue(f.getExtractedDataJson(), Map.class);
-            if (f.getConfirmedDataJson() != null) confirmed = objectMapper.readValue(f.getConfirmedDataJson(), Map.class);
+            if (f.getExtractedDataJson() != null) extracted = objectMapper.readValue(f.getExtractedDataJson(), new TypeReference<Map<String, Object>>() {});
+            if (f.getConfirmedDataJson() != null) confirmed = objectMapper.readValue(f.getConfirmedDataJson(), new TypeReference<Map<String, Object>>() {});
         } catch (Exception ignored) {}
 
         String reviewerName = null;

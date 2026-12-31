@@ -61,9 +61,5 @@ public class Consent {
 
     @Column(name = "revoked_by", length = 100)
     private String revokedBy;
-
-    public boolean isCurrentlyActive() {
-        return !revoked && status == ConsentStatus.ACTIVE && expiresAt != null && expiresAt.isAfter(OffsetDateTime.now());
-    }
 }
 

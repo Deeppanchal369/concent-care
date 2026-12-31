@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { triggerHaptic } from "../../utils/haptics";
+import { BookOpenIcon, PlayIcon, XIcon } from "../ui/Icons";
 
 interface VisualHelpModalProps {
   isOpen: boolean;
@@ -22,7 +23,7 @@ export default function VisualHelpModal({ isOpen, onClose, defaultRole = "PATIEN
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <span>📖</span>
+              <BookOpenIcon className="w-4 h-4 text-teal dark:text-teal-400" />
               <span>{t("help.title")}</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t("help.subtitle")}</p>
@@ -36,7 +37,7 @@ export default function VisualHelpModal({ isOpen, onClose, defaultRole = "PATIEN
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             aria-label={t("common.actions.close")}
           >
-            ✕
+            <XIcon className="w-4 h-4" />
           </button>
         </div>
 
@@ -64,7 +65,7 @@ export default function VisualHelpModal({ isOpen, onClose, defaultRole = "PATIEN
         {/* Optional 1-Minute Visual Guide Simulation */}
         <div className="p-3.5 bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200/60 dark:border-teal-800/60 rounded-xl flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="text-lg">🎬</span>
+            <PlayIcon className="w-4 h-4 text-teal dark:text-teal-400 shrink-0" />
             <div>
               <p className="text-xs font-bold text-teal-900 dark:text-teal-200">
                 1-Minute Visual Guide ({t(`common.roles.${selectedRole.toLowerCase()}`)})

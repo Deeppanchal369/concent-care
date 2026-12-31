@@ -6,6 +6,7 @@ import {
   type NurseTask,
 } from "../../api/client";
 import { triggerHaptic } from "../../utils/haptics";
+import { CheckIcon, HeartPulseIcon, XIcon } from "../../components/ui/Icons";
 
 export default function NurseHome() {
   const { t } = useTranslation();
@@ -49,7 +50,10 @@ export default function NurseHome() {
   };
 
   useEffect(() => {
-    loadData();
+    const timer = setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleUpdateDutyStatus = async (status: "AVAILABLE" | "BUSY" | "OFF_DUTY") => {
@@ -144,7 +148,7 @@ export default function NurseHome() {
       });
 
       setShowVitalsModal(false);
-      setActionNotice(t("nurse.vitals.save") + " ✓");
+      setActionNotice(t("nurse.vitals.save"));
       setTimeout(() => setActionNotice(null), 3000);
     } catch (err: any) {
       alert(err.message || t("errors.GENERIC"));
@@ -180,49 +184,50 @@ export default function NurseHome() {
       {/* Action Notification */}
       {actionNotice && (
         <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 px-4 py-3 rounded-xl text-sm flex items-center justify-between animate-in fade-in">
-          <span>✓ {actionNotice}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckIcon className="w-4 h-4 shrink-0" />
+            <span>{actionNotice}</span>
+          </span>
           <button
             type="button"
             onClick={() => setActionNotice(null)}
-            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 ml-4 cursor-pointer"
+            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 ml-4 cursor-pointer p-0.5"
+            aria-label="Dismiss"
           >
-            ✕
+            <XIcon className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Greeting Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Page Header */}
+      <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider block">
-              {t("common.appName")} · {t("common.roles.nurse")}
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
-              {nurse?.fullName || t("common.roles.nurse")} 👩‍⚕️
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              {nurse?.departmentName || "General Nursing Station"}
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {t("common.roles.nurse")} · {nurse?.departmentName || "General Nursing Station"}
             </p>
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+              {nurse?.fullName || t("common.roles.nurse")}
+            </h1>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${
+            <span className={`px-2.5 py-1 rounded text-xs font-medium border ${
               currentStatus === "AVAILABLE"
-                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60"
                 : currentStatus === "BUSY"
-                ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-                : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60"
+                : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
             }`}>
-              ● {t("common.status." + (currentStatus === "AVAILABLE" ? "available" : currentStatus === "BUSY" ? "busy" : "offDuty"))}
+              {t("common.status." + (currentStatus === "AVAILABLE" ? "available" : currentStatus === "BUSY" ? "busy" : "offDuty"))}
             </span>
           </div>
         </div>
       </div>
 
       {/* Duty Status Selector Section */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {t("nurse.availability.title")}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -236,10 +241,10 @@ export default function NurseHome() {
             type="button"
             disabled={statusUpdating}
             onClick={() => handleUpdateDutyStatus("AVAILABLE")}
-            className={`btn-tactile p-4 rounded-xl text-left border transition cursor-pointer flex flex-col justify-between ${
+            className={`btn-tactile p-3.5 rounded-md text-left border transition cursor-pointer flex flex-col justify-between ${
               currentStatus === "AVAILABLE"
-                ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-400/50 shadow-xs"
-                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800"
+                ? "border-emerald-600 dark:border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30"
+                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800/70"
             }`}
           >
             <div>
@@ -251,7 +256,9 @@ export default function NurseHome() {
                   {t("nurse.availability.available")}
                 </span>
                 {currentStatus === "AVAILABLE" && (
-                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ Active</span>
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                    <CheckIcon className="w-3.5 h-3.5" /> Active
+                  </span>
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
@@ -265,10 +272,10 @@ export default function NurseHome() {
             type="button"
             disabled={statusUpdating}
             onClick={() => handleUpdateDutyStatus("BUSY")}
-            className={`btn-tactile p-4 rounded-xl text-left border transition cursor-pointer flex flex-col justify-between ${
+            className={`btn-tactile p-3.5 rounded-md text-left border transition cursor-pointer flex flex-col justify-between ${
               currentStatus === "BUSY"
-                ? "border-amber-500 bg-amber-50/70 dark:bg-amber-950/40 ring-2 ring-amber-400/50 shadow-xs"
-                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800"
+                ? "border-amber-500 bg-amber-50/50 dark:bg-amber-950/30"
+                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800/70"
             }`}
           >
             <div>
@@ -280,7 +287,9 @@ export default function NurseHome() {
                   {t("nurse.availability.busy")}
                 </span>
                 {currentStatus === "BUSY" && (
-                  <span className="text-xs font-bold text-amber-600 dark:text-amber-400">✓ Active</span>
+                  <span className="text-xs font-bold text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
+                    <CheckIcon className="w-3.5 h-3.5" /> Active
+                  </span>
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
@@ -294,10 +303,10 @@ export default function NurseHome() {
             type="button"
             disabled={statusUpdating}
             onClick={() => handleUpdateDutyStatus("OFF_DUTY")}
-            className={`btn-tactile p-4 rounded-xl text-left border transition cursor-pointer flex flex-col justify-between ${
+            className={`btn-tactile p-3.5 rounded-md text-left border transition cursor-pointer flex flex-col justify-between ${
               currentStatus === "OFF_DUTY"
-                ? "border-slate-400 dark:border-slate-500 bg-slate-100 dark:bg-slate-800 ring-2 ring-slate-400/50 shadow-xs"
-                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800"
+                ? "border-slate-400 dark:border-slate-500 bg-slate-100 dark:bg-slate-800"
+                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800/70"
             }`}
           >
             <div>
@@ -309,7 +318,9 @@ export default function NurseHome() {
                   {t("nurse.availability.offDuty")}
                 </span>
                 {currentStatus === "OFF_DUTY" && (
-                  <span className="text-xs font-bold text-slate-600 dark:text-slate-400">✓ Active</span>
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-400 inline-flex items-center gap-1">
+                    <CheckIcon className="w-3.5 h-3.5" /> Active
+                  </span>
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
@@ -321,19 +332,16 @@ export default function NurseHome() {
       </div>
 
       {/* Task Queue Section */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              {t("nurse.todaysWork")} ({filteredTasks.length})
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {t("nurse.todaysWork")} <span className="text-slate-500 dark:text-slate-400 font-normal tabular-nums">({filteredTasks.length})</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Assigned patient care tasks and actions
-            </p>
           </div>
 
-          {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+          {/* Filter Tabs */}
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md">
             <button
               type="button"
               onClick={() => {
@@ -385,11 +393,11 @@ export default function NurseHome() {
             <p className="text-xs text-slate-400">{t("nurse.tasks.noTasks")}</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {filteredTasks.map((task) => (
               <div
                 key={task.id}
-                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 hover:border-teal/40 dark:hover:border-teal/50 transition space-y-3 shadow-xs"
+                className="p-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition space-y-2.5"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -399,14 +407,14 @@ export default function NurseHome() {
                     <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono border border-slate-200 dark:border-slate-700">
                       #{task.patientId}
                     </span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-bold border ${
+                    <span className={`text-xs px-2 py-0.5 rounded px-1.5 py-0.5 font-medium tabular-nums border ${
                       task.priority === "URGENT" || task.priority === "STAT"
                         ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-900/60"
                         : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                     }`}>
                       {task.priority}
                     </span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-bold border ${
+                    <span className={`text-xs px-2 py-0.5 rounded px-1.5 py-0.5 font-medium tabular-nums border ${
                       task.status === "COMPLETED"
                         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/60"
                         : task.status === "IN_PROGRESS"
@@ -468,23 +476,25 @@ export default function NurseHome() {
                         <button
                           type="button"
                           onClick={() => handleOpenVitalsModal(task.patientId, task.patientName)}
-                          className="btn-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-xs font-bold cursor-pointer"
+                          className="btn-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer"
                         >
-                          💓 {t("nurse.tasks.recordVitals")}
+                          <HeartPulseIcon className="w-3.5 h-3.5 text-rose-500" />
+                          <span>{t("nurse.tasks.recordVitals")}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleOpenCompleteModal(task.id)}
-                          className="btn-tactile px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold shadow-xs cursor-pointer"
+                          className="btn-tactile inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold shadow-xs cursor-pointer"
                         >
-                          ✓ {t("nurse.tasks.complete")}
+                          <CheckIcon className="w-3.5 h-3.5" />
+                          <span>{t("nurse.tasks.complete")}</span>
                         </button>
                       </>
                     )}
 
                     {task.status === "COMPLETED" && (
-                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                        ✓ Completed
+                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                        <CheckIcon className="w-3.5 h-3.5" /> Completed
                       </span>
                     )}
                   </div>
@@ -498,7 +508,7 @@ export default function NurseHome() {
       {/* Complete Task Modal */}
       {completingTaskId !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 {t("nurse.tasks.complete")}
@@ -508,7 +518,7 @@ export default function NurseHome() {
                 onClick={() => setCompletingTaskId(null)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -550,7 +560,7 @@ export default function NurseHome() {
       {/* Quick Record Vitals Modal */}
       {showVitalsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
@@ -565,7 +575,7 @@ export default function NurseHome() {
                 onClick={() => setShowVitalsModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 

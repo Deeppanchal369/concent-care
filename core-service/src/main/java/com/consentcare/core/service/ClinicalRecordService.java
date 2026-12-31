@@ -94,14 +94,12 @@ public class ClinicalRecordService {
         auditService.logAction(actor.getUsername(), actor.getRole().name(), "LIST_ENCOUNTERS",
                 "Patient", patientId.toString(), "SUCCESS", "Viewed patient encounters");
 
-        return encounterRepository.findByPatientIdOrderByEncounterDateDesc(patientId).stream()
+        List<Encounter> encounters = encounterRepository.findByPatientIdOrderByEncounterDateDesc(patientId).stream()
                 .filter(enc -> !enc.isArchived())
-                .map(enc -> {
-                    String docName = enc.getDoctorId() != null
-                            ? doctorRepository.findById(enc.getDoctorId()).map(d -> d.getUser().getFullName()).orElse("Doctor #" + enc.getDoctorId())
-                            : "Document Provenance / Self-Reported";
-                    return toEncounterResponse(enc, docName);
-                })
+                .toList();
+        java.util.Map<Long, String> docNames = resolveDoctorNames(encounters.stream().map(Encounter::getDoctorId).toList());
+        return encounters.stream()
+                .map(enc -> toEncounterResponse(enc, formatDoctorName(enc.getDoctorId(), docNames)))
                 .toList();
     }
 
@@ -110,13 +108,9 @@ public class ClinicalRecordService {
                 "Patient", patientId.toString(), "SUCCESS", "Viewed paginated patient encounters");
 
         Page<Encounter> page = encounterRepository.findByPatientIdAndIsArchivedFalseOrderByEncounterDateDesc(patientId, pageable);
+        java.util.Map<Long, String> docNames = resolveDoctorNames(page.getContent().stream().map(Encounter::getDoctorId).toList());
         List<EncounterResponse> content = page.getContent().stream()
-                .map(enc -> {
-                    String docName = enc.getDoctorId() != null
-                            ? doctorRepository.findById(enc.getDoctorId()).map(d -> d.getUser().getFullName()).orElse("Doctor #" + enc.getDoctorId())
-                            : "Document Provenance / Self-Reported";
-                    return toEncounterResponse(enc, docName);
-                })
+                .map(enc -> toEncounterResponse(enc, formatDoctorName(enc.getDoctorId(), docNames)))
                 .toList();
 
         return PageResponse.from(page, content);
@@ -183,14 +177,12 @@ public class ClinicalRecordService {
         auditService.logAction(actor.getUsername(), actor.getRole().name(), "LIST_DIAGNOSES",
                 "Patient", patientId.toString(), "SUCCESS", "Viewed patient diagnoses");
 
-        return diagnosisRepository.findByPatientIdOrderByDiagnosedDateDesc(patientId).stream()
+        List<Diagnosis> diagnoses = diagnosisRepository.findByPatientIdOrderByDiagnosedDateDesc(patientId).stream()
                 .filter(d -> !d.isArchived())
-                .map(d -> {
-                    String docName = d.getDoctorId() != null
-                            ? doctorRepository.findById(d.getDoctorId()).map(doc -> doc.getUser().getFullName()).orElse("Doctor #" + d.getDoctorId())
-                            : "Document Provenance / Self-Reported";
-                    return toDiagnosisResponse(d, docName);
-                })
+                .toList();
+        java.util.Map<Long, String> docNames = resolveDoctorNames(diagnoses.stream().map(Diagnosis::getDoctorId).toList());
+        return diagnoses.stream()
+                .map(d -> toDiagnosisResponse(d, formatDoctorName(d.getDoctorId(), docNames)))
                 .toList();
     }
 
@@ -199,13 +191,9 @@ public class ClinicalRecordService {
                 "Patient", patientId.toString(), "SUCCESS", "Viewed paginated patient diagnoses");
 
         Page<Diagnosis> page = diagnosisRepository.findByPatientIdAndIsArchivedFalseOrderByDiagnosedDateDesc(patientId, pageable);
+        java.util.Map<Long, String> docNames = resolveDoctorNames(page.getContent().stream().map(Diagnosis::getDoctorId).toList());
         List<DiagnosisResponse> content = page.getContent().stream()
-                .map(d -> {
-                    String docName = d.getDoctorId() != null
-                            ? doctorRepository.findById(d.getDoctorId()).map(doc -> doc.getUser().getFullName()).orElse("Doctor #" + d.getDoctorId())
-                            : "Document Provenance / Self-Reported";
-                    return toDiagnosisResponse(d, docName);
-                })
+                .map(d -> toDiagnosisResponse(d, formatDoctorName(d.getDoctorId(), docNames)))
                 .toList();
 
         return PageResponse.from(page, content);
@@ -256,10 +244,14 @@ public class ClinicalRecordService {
         Patient patient = patientRepository.findById(patientId).orElse(null);
         String patientName = patient != null ? patient.getFullName() : "Patient #" + patientId;
 
-        return labRequestRepository.findByPatientIdOrderByCreatedAtDesc(patientId).stream()
+        List<LabRequest> requests = labRequestRepository.findByPatientIdOrderByCreatedAtDesc(patientId);
+        java.util.Map<Long, String> docNames = resolveDoctorNames(requests.stream().map(LabRequest::getDoctorId).toList());
+
+        return requests.stream()
                 .map(lr -> {
-                    String docName = doctorRepository.findById(lr.getDoctorId())
-                            .map(d -> d.getUser().getFullName()).orElse("Doctor #" + lr.getDoctorId());
+                    String docName = lr.getDoctorId() != null
+                            ? docNames.getOrDefault(lr.getDoctorId(), "Doctor #" + lr.getDoctorId())
+                            : "Doctor #null";
                     return toLabRequestResponse(lr, patientName, docName);
                 })
                 .toList();
@@ -424,6 +416,52 @@ public class ClinicalRecordService {
         auditService.logAction(actor.getUsername(), actor.getRole().name(), "RECORD_VITAL",
                 "Observation", obs.getId().toString(), "SUCCESS", "Recorded " + obs.getVitalType() + " = " + obs.getValueNumeric() + " " + obs.getUnit());
 
+        return toObservationResponse(obs, nurseName, doctorName);
+    }
+
+    public List<ObservationResponse> listObservations(Long patientId, User actor) {
+        auditService.logAction(actor.getUsername(), actor.getRole().name(), "LIST_VITALS",
+                "Patient", patientId.toString(), "SUCCESS", "Viewed patient vitals");
+
+        List<Observation> observations = observationRepository.findByPatientIdOrderByObservedAtDesc(patientId);
+        java.util.Map<Long, String> docNames = resolveDoctorNames(observations.stream().map(Observation::getDoctorId).toList());
+        java.util.Map<Long, String> nurseNames = resolveNurseNames(observations.stream().map(Observation::getNurseId).toList());
+
+        return observations.stream()
+                .map(obs -> toObservationResponse(
+                        obs,
+                        obs.getNurseId() != null ? nurseNames.get(obs.getNurseId()) : null,
+                        obs.getDoctorId() != null ? docNames.get(obs.getDoctorId()) : null
+                ))
+                .toList();
+    }
+
+    private java.util.Map<Long, String> resolveDoctorNames(java.util.Collection<Long> rawIds) {
+        java.util.Map<Long, String> map = new java.util.HashMap<>();
+        List<Long> ids = rawIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (!ids.isEmpty()) {
+            doctorRepository.findAllById(ids).forEach(d -> map.put(d.getId(), d.getUser().getFullName()));
+        }
+        return map;
+    }
+
+    private java.util.Map<Long, String> resolveNurseNames(java.util.Collection<Long> rawIds) {
+        java.util.Map<Long, String> map = new java.util.HashMap<>();
+        List<Long> ids = rawIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (!ids.isEmpty()) {
+            nurseRepository.findAllById(ids).forEach(n -> map.put(n.getId(), n.getUser().getFullName()));
+        }
+        return map;
+    }
+
+    private String formatDoctorName(Long doctorId, java.util.Map<Long, String> docNames) {
+        if (doctorId == null) {
+            return "Document Provenance / Self-Reported";
+        }
+        return docNames.getOrDefault(doctorId, "Doctor #" + doctorId);
+    }
+
+    private ObservationResponse toObservationResponse(Observation obs, String nurseName, String doctorName) {
         return new ObservationResponse(
                 obs.getId(),
                 obs.getPatientId(),
@@ -438,37 +476,6 @@ public class ClinicalRecordService {
                 obs.getNotes(),
                 obs.getObservedAt()
         );
-    }
-
-    public List<ObservationResponse> listObservations(Long patientId, User actor) {
-        auditService.logAction(actor.getUsername(), actor.getRole().name(), "LIST_VITALS",
-                "Patient", patientId.toString(), "SUCCESS", "Viewed patient vitals");
-
-        return observationRepository.findByPatientIdOrderByObservedAtDesc(patientId).stream()
-                .map(obs -> {
-                    String docName = obs.getDoctorId() != null
-                            ? doctorRepository.findById(obs.getDoctorId()).map(d -> d.getUser().getFullName()).orElse(null)
-                            : null;
-                    String nurseName = obs.getNurseId() != null
-                            ? nurseRepository.findById(obs.getNurseId()).map(n -> n.getUser().getFullName()).orElse(null)
-                            : null;
-
-                    return new ObservationResponse(
-                            obs.getId(),
-                            obs.getPatientId(),
-                            obs.getNurseId(),
-                            nurseName,
-                            obs.getDoctorId(),
-                            docName,
-                            obs.getVitalType(),
-                            obs.getValueNumeric(),
-                            obs.getValueText(),
-                            obs.getUnit(),
-                            obs.getNotes(),
-                            obs.getObservedAt()
-                    );
-                })
-                .toList();
     }
 
     private EncounterResponse toEncounterResponse(Encounter enc, String docName) {

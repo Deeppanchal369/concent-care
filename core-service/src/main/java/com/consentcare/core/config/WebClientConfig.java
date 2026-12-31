@@ -14,13 +14,24 @@ public class WebClientConfig {
     @Value("${consentcare.services.agent-service-url}")
     private String agentServiceUrl;
 
+    @Value("${consentcare.services.internal-token:}")
+    private String internalToken;
+
     @Bean
     public WebClient riskServiceClient() {
-        return WebClient.builder().baseUrl(riskServiceUrl).build();
+        return buildClient(riskServiceUrl);
     }
 
     @Bean
     public WebClient agentServiceClient() {
-        return WebClient.builder().baseUrl(agentServiceUrl).build();
+        return buildClient(agentServiceUrl);
+    }
+
+    private WebClient buildClient(String baseUrl) {
+        WebClient.Builder builder = WebClient.builder().baseUrl(baseUrl);
+        if (internalToken != null && !internalToken.isBlank()) {
+            builder.defaultHeader("X-Internal-Token", internalToken.trim());
+        }
+        return builder.build();
     }
 }

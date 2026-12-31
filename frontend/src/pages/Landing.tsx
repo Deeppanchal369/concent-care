@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import Logo from "../components/brand/Logo";
 import CareCircleVisual from "../components/CareCircleVisual";
 import HowItWorksModal from "../components/help/HowItWorksModal";
 import { usePageTitle } from "../hooks/usePageTitle";
 import ThemeToggle from "../components/ui/ThemeToggle";
 import LanguageToggle from "../components/ui/LanguageToggle";
+import { BarChartIcon, CheckIcon, FileTextIcon, PlayIcon } from "../components/ui/Icons";
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Landing() {
   const { t } = useTranslation();
@@ -168,15 +171,14 @@ export default function Landing() {
       {/* ---------------------------------------------------- */}
       {/* HERO SECTION */}
       {/* ---------------------------------------------------- */}
-      <section className="py-12 sm:py-20 lg:py-24 bg-gradient-to-b from-teal-50/50 via-white to-slate-50 dark:from-slate-900/60 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors duration-150">
+      <section className="py-12 sm:py-20 lg:py-24 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors duration-150">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          {/* Trust Banner */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 dark:bg-teal-950/80 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-semibold mb-6">
-            <span className="w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400 animate-pulse" />
+          {/* Subtle product label */}
+          <p className="text-xs font-medium tracking-wide uppercase text-teal dark:text-teal-400 mb-5">
             {t("landing.heroBadge")}
-          </div>
+          </p>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">
             <Logo variant="wordmark" size="xl" showBadge={true} />
           </h1>
 
@@ -235,7 +237,7 @@ export default function Landing() {
             <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider">
               A Simpler Way to Manage Care
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
               {t("common.landing.navAbout", "About ArogyaMitra")}
             </h2>
             <p className="mt-3 text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
@@ -244,7 +246,7 @@ export default function Landing() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <div className="p-6 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
               <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal dark:text-teal-300 border border-teal-200 dark:border-teal-800 flex items-center justify-center font-bold mb-4">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -258,7 +260,7 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <div className="p-6 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
               <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal dark:text-teal-300 border border-teal-200 dark:border-teal-800 flex items-center justify-center font-bold mb-4">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -272,7 +274,7 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <div className="p-6 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
               <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal dark:text-teal-300 border border-teal-200 dark:border-teal-800 flex items-center justify-center font-bold mb-4">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -298,7 +300,7 @@ export default function Landing() {
             <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider">
               {t("landing.navHowItWorks", "How It Works")}
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
               {t("howItWorksModal.title", "How ArogyaMitra Works")}
             </h2>
             <p className="mt-2 text-slate-600 dark:text-slate-300 text-sm sm:text-base">
@@ -307,10 +309,10 @@ export default function Landing() {
           </div>
 
           {/* 1-Minute Walkthrough Video Trigger Card */}
-          <div className="mb-10 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white shadow-md border border-teal-700/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="mb-10 p-5 sm:p-6 rounded-lg bg-slate-900 text-white shadow-sm border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-teal-500/20 text-teal-300 border border-teal-400/30 flex items-center justify-center text-xl shrink-0">
-                ▶
+              <div className="w-11 h-11 rounded-xl bg-teal/20 text-teal-300 border border-teal/30 flex items-center justify-center shrink-0">
+                <PlayIcon className="w-5 h-5" />
               </div>
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-teal-300 block mb-0.5">
@@ -336,8 +338,8 @@ export default function Landing() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <span className="text-xs font-extrabold text-teal dark:text-teal-400 uppercase tracking-wider">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
+              <span className="text-xs font-semibold text-teal dark:text-teal-400 uppercase tracking-wider">
                 {t("careCircle.step1", "Step 1")}
               </span>
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1 mb-2">
@@ -348,8 +350,8 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <span className="text-xs font-extrabold text-teal dark:text-teal-400 uppercase tracking-wider">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
+              <span className="text-xs font-semibold text-teal dark:text-teal-400 uppercase tracking-wider">
                 {t("careCircle.step2", "Step 2")}
               </span>
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1 mb-2">
@@ -360,8 +362,8 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <span className="text-xs font-extrabold text-teal dark:text-teal-400 uppercase tracking-wider">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
+              <span className="text-xs font-semibold text-teal dark:text-teal-400 uppercase tracking-wider">
                 {t("careCircle.step3", "Step 3")}
               </span>
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1 mb-2">
@@ -384,7 +386,7 @@ export default function Landing() {
             <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider">
               {t("careCircle.heroBadge", "Care Coordination")}
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
               {t("careCircle.sectionTitle", "Patient-Centered Care Circle")}
             </h2>
             <p className="mt-2 text-slate-600 dark:text-slate-300 text-sm sm:text-base">
@@ -406,7 +408,7 @@ export default function Landing() {
             <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider">
               Built Around Consent
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
               Private Record Sharing
             </h2>
             <p className="mt-3 text-slate-600 dark:text-slate-300 text-sm sm:text-base">
@@ -415,7 +417,7 @@ export default function Landing() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+            <div className="p-6 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">
                 11 Granular Clinical Categories
               </h3>
@@ -423,16 +425,16 @@ export default function Landing() {
                 Share only what is relevant to the care encounter:
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium">✓ Clinical Encounters</span>
-                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium">✓ Active Diagnoses</span>
-                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium">✓ Lab Results</span>
-                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium">✓ Prescriptions</span>
-                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium">✓ Vital Signs</span>
-                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium">✓ Medical Documents</span>
+                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium inline-flex items-center gap-1.5"><CheckIcon className="w-3.5 h-3.5 text-teal shrink-0" /> Clinical Encounters</span>
+                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium inline-flex items-center gap-1.5"><CheckIcon className="w-3.5 h-3.5 text-teal shrink-0" /> Active Diagnoses</span>
+                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium inline-flex items-center gap-1.5"><CheckIcon className="w-3.5 h-3.5 text-teal shrink-0" /> Lab Results</span>
+                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium inline-flex items-center gap-1.5"><CheckIcon className="w-3.5 h-3.5 text-teal shrink-0" /> Prescriptions</span>
+                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium inline-flex items-center gap-1.5"><CheckIcon className="w-3.5 h-3.5 text-teal shrink-0" /> Vital Signs</span>
+                <span className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium inline-flex items-center gap-1.5"><CheckIcon className="w-3.5 h-3.5 text-teal shrink-0" /> Medical Documents</span>
               </div>
             </div>
 
-            <div className="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs flex flex-col justify-between">
+            <div className="p-6 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs flex flex-col justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">
                   Time-Limited & Instantly Revocable
@@ -460,7 +462,7 @@ export default function Landing() {
             <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider">
               Smarter Document Review
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
               AI-Assisted Health Records
             </h2>
             <p className="mt-3 text-slate-600 dark:text-slate-300 text-sm sm:text-base">
@@ -469,9 +471,9 @@ export default function Landing() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <div className="p-6 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider mb-2">
-                <span>📄 Document Extraction</span>
+                <span className="inline-flex items-center gap-1.5"><FileTextIcon className="w-4 h-4 shrink-0" /> Document Extraction</span>
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">
                 Automated Lab & Report Extraction
@@ -481,9 +483,9 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+            <div className="p-6 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider mb-2">
-                <span>📊 Clinical Decision Support</span>
+                <span className="inline-flex items-center gap-1.5"><BarChartIcon className="w-4 h-4 shrink-0" /> Clinical Decision Support</span>
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">
                 30-Day Readmission Risk Indicator
@@ -518,7 +520,7 @@ export default function Landing() {
             <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider">
               Tailored Workspaces
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
               Designed for Patients and Care Teams
             </h2>
             <p className="mt-3 text-slate-600 dark:text-slate-300 text-sm sm:text-base">
@@ -528,7 +530,7 @@ export default function Landing() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* For Patients */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xs">
+            <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xs">
               <div>
                 <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/80 text-teal dark:text-teal-300 border border-teal-200 dark:border-teal-800 flex items-center justify-center font-black text-sm mb-4">
                   P
@@ -538,19 +540,19 @@ export default function Landing() {
                 </h3>
                 <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 mb-6">
                   <li className="flex items-start gap-2">
-                    <span className="text-teal font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-teal shrink-0 mt-0.5" />
                     <span>View all your clinical encounters and diagnoses in one place.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-teal font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-teal shrink-0 mt-0.5" />
                     <span>Grant or revoke doctor access with a single click.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-teal font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-teal shrink-0 mt-0.5" />
                     <span>Upload medical documents for safe storage and automated summaries.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-teal font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-teal shrink-0 mt-0.5" />
                     <span>Full access audit trail shows every time a record is viewed.</span>
                   </li>
                 </ul>
@@ -565,7 +567,7 @@ export default function Landing() {
             </div>
 
             {/* For Doctors */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xs">
+            <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xs">
               <div>
                 <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800 flex items-center justify-center font-black text-sm mb-4">
                   MD
@@ -575,19 +577,19 @@ export default function Landing() {
                 </h3>
                 <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 mb-6">
                   <li className="flex items-start gap-2">
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                     <span>Request consent directly from patients for clinical care.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                     <span>Review verified medical history, vitals, and lab flowsheets.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                     <span>Delegate care tasks and medication orders to assigned nurses.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                     <span>Advisory readmission risk scoring for proactive discharge planning.</span>
                   </li>
                 </ul>
@@ -602,7 +604,7 @@ export default function Landing() {
             </div>
 
             {/* For Nurses */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xs">
+            <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xs">
               <div>
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center font-black text-sm mb-4">
                   RN
@@ -612,19 +614,19 @@ export default function Landing() {
                 </h3>
                 <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 mb-6">
                   <li className="flex items-start gap-2">
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <span>Real-time bedside care task queue ordered by clinical priority.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <span>Log medication administrations: Given, Held, or Refused.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <span>Quickly record patient vital signs into the continuous flowsheet.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">✓</span>
+                    <CheckIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <span>One-tap duty availability status toggle for shift coordination.</span>
                   </li>
                 </ul>
@@ -724,7 +726,7 @@ export default function Landing() {
           </div>
 
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>© {new Date().getFullYear()} ArogyaMitra EHR. All rights reserved.</p>
+            <p>© {CURRENT_YEAR} ArogyaMitra EHR. All rights reserved.</p>
             <p className="text-[11px] text-slate-400">
               Privacy-focused access controls • Consent-governed health records
             </p>

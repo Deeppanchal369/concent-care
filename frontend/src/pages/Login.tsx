@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { friendlyError } from "../api/errors";
 import Logo from "../components/brand/Logo";
 import { usePageTitle } from "../hooks/usePageTitle";
 import ThemeToggle from "../components/ui/ThemeToggle";
 import LanguageToggle from "../components/ui/LanguageToggle";
+import { InfoIcon } from "../components/ui/Icons";
 import VisualHelpModal from "../components/help/VisualHelpModal";
 import { triggerHaptic } from "../utils/haptics";
 
@@ -68,7 +69,7 @@ export default function Login() {
 
       {/* Main Login Form Card */}
       <div className="max-w-md w-full mx-auto my-auto py-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 transition-colors duration-150">
+        <div className="bg-white dark:bg-slate-900 rounded-lg shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 transition-colors duration-150">
           <div className="text-center mb-6">
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
               {t("auth.signIn")}
@@ -203,7 +204,7 @@ export default function Login() {
               }}
               className="text-xs font-semibold text-teal hover:text-teal-dark dark:text-teal-400 hover:underline inline-flex items-center gap-1"
             >
-              <span>❓</span>
+              <InfoIcon className="w-3.5 h-3.5" />
               <span>{t("auth.needHelp")} — {t("help.title")}</span>
             </button>
           </div>

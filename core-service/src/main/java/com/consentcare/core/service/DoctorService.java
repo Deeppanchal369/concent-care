@@ -8,14 +8,15 @@ import com.consentcare.core.model.*;
 import com.consentcare.core.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,18 +32,17 @@ public class DoctorService {
     private final AuditService auditService;
 
     public List<DoctorSummary> searchDoctors(String query) {
-        List<Doctor> doctors = (query == null || query.trim().isBlank())
-                ? doctorRepository.findAll()
-                : doctorRepository.searchDoctors(query.trim());
-
-        return doctors.stream()
-                .map(this::toDoctorSummary)
+        String q = (query == null || query.trim().isBlank()) ? null : query.trim();
+        return doctorRepository.searchDoctorsPaged(q, PageRequest.of(0, 100, Sort.by("user.fullName").ascending()))
+                .getContent()
+                .stream()
+                .map(DoctorService::toDoctorSummary)
                 .toList();
     }
 
     public PageResponse<DoctorSummary> searchDoctorsPaged(String query, Pageable pageable) {
         Page<Doctor> page = doctorRepository.searchDoctorsPaged(query != null ? query.trim() : null, pageable);
-        return PageResponse.from(page.map(this::toDoctorSummary));
+        return PageResponse.from(page.map(DoctorService::toDoctorSummary));
     }
 
     public DoctorSummary getDoctorByUserId(Long userId) {
@@ -103,7 +103,7 @@ public class DoctorService {
                 .orElseThrow(() -> new IllegalArgumentException("Doctor profile not found"));
 
         return accessRequestRepository.findByDoctorIdAndStatusOrderByCreatedAtDesc(doctor.getId(), AccessRequestStatus.PENDING).stream()
-                .map(this::toAccessRequestResponse)
+                .map(ConsentService::toAccessRequestResponse)
                 .toList();
     }
 
@@ -207,22 +207,11 @@ public class DoctorService {
                 .orElseThrow(() -> new IllegalArgumentException("Doctor profile not found"));
 
         return assignmentRepository.findByDoctorIdAndActiveTrue(doctor.getId()).stream()
-                .map(a -> {
-                    Nurse n = a.getNurse();
-                    return new NurseSummary(
-                            n.getId(),
-                            n.getUser().getId(),
-                            n.getUser().getFullName(),
-                            n.getUser().getEmail(),
-                            n.getDepartment() != null ? n.getDepartment().getName() : "General",
-                            n.getAvailabilityStatus(),
-                            n.getContactNumber()
-                    );
-                })
+                .map(a -> NurseService.toNurseSummary(a.getNurse()))
                 .toList();
     }
 
-    private DoctorSummary toDoctorSummary(Doctor d) {
+    public static DoctorSummary toDoctorSummary(Doctor d) {
         return new DoctorSummary(
                 d.getId(),
                 d.getUser().getId(),
@@ -256,32 +245,6 @@ public class DoctorService {
                 hasHistoryAccess ? p.getChronicConditions() : null,
                 hasHistoryAccess ? p.getMedicalHistorySummary() : null,
                 p.getCreatedAt()
-        );
-    }
-
-    private AccessRequestResponse toAccessRequestResponse(AccessRequest ar) {
-        List<ConsentCategory> cats = Arrays.stream(ar.getRequestedCategories().split(","))
-                .map(String::trim)
-                .filter(s -> !s.isBlank())
-                .map(ConsentCategory::valueOf)
-                .toList();
-
-        return new AccessRequestResponse(
-                ar.getId(),
-                ar.getPatient().getId(),
-                ar.getPatient().getFullName(),
-                ar.getDoctor().getId(),
-                ar.getDoctor().getUser().getFullName(),
-                ar.getDoctor().getSpecialization(),
-                ar.getRequestedBy(),
-                ar.getStatus(),
-                cats,
-                ar.getNotes(),
-                ar.getDurationDays(),
-                ar.getReviewedBy() != null ? ar.getReviewedBy().getId() : null,
-                ar.getReviewedBy() != null ? ar.getReviewedBy().getFullName() : null,
-                ar.getCreatedAt(),
-                ar.getRespondedAt()
         );
     }
 }

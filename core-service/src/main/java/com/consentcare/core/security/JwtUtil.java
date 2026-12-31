@@ -50,9 +50,13 @@ public class JwtUtil {
     }
 
     public String generateToken(String username, String role) {
+        return generateToken(username, role, 0L);
+    }
+
+    public String generateToken(String username, String role, long tokenVersion) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
-        return Jwts.builder().subject(username).claim("role", role)
+        return Jwts.builder().subject(username).claim("role", role).claim("tv", tokenVersion)
                 .issuedAt(now).expiration(expiry).signWith(key()).compact();
     }
 
@@ -60,8 +64,20 @@ public class JwtUtil {
         return extractClaim(token, Claims::getSubject);
     }
 
+    public long extractTokenVersion(String token) {
+        Object tv = extractAllClaims(token).get("tv");
+        if (tv instanceof Number num) {
+            return num.longValue();
+        }
+        return 0L;
+    }
+
     public boolean isTokenValid(String token, String username) {
         return username.equals(extractUsername(token)) && !isExpired(token);
+    }
+
+    public boolean isTokenValid(String token, String username, long expectedTokenVersion) {
+        return isTokenValid(token, username) && extractTokenVersion(token) == expectedTokenVersion;
     }
 
     private boolean isExpired(String token) {

@@ -45,6 +45,10 @@ public class User implements UserDetails {
     @Builder.Default
     private boolean active = true;
 
+    @Column(name = "token_version", nullable = false)
+    @Builder.Default
+    private long tokenVersion = 0L;
+
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
 

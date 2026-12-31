@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import {
   api,
   type DocumentItem,
@@ -6,6 +6,27 @@ import {
   type Doctor,
 } from "../../api/client";
 import ClinicalFactReview from "./ClinicalFactReview";
+import {
+  AlertTriangleIcon,
+  BanIcon,
+  CheckIcon,
+  ClipboardIcon,
+  ClockIcon,
+  CpuIcon,
+  EyeIcon,
+  FileTextIcon,
+  FlaskIcon,
+  FolderIcon,
+  LinkIcon,
+  LockIcon,
+  PencilIcon,
+  PillIcon,
+  ShieldIcon,
+  StethoscopeIcon,
+  TrashIcon,
+  UsersIcon,
+  XIcon,
+} from "../ui/Icons";
 
 export interface DocumentCenterProps {
   patientId: number;
@@ -15,15 +36,15 @@ export interface DocumentCenterProps {
   canEdit?: boolean;
 }
 
-const CATEGORY_MAP: Record<string, { label: string; bg: string; text: string; icon: string }> = {
-  LABORATORY_REPORT: { label: "Lab Report", bg: "bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-800", text: "text-blue-700 dark:text-blue-300", icon: "🧪" },
-  PRESCRIPTION: { label: "Prescription", bg: "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800", text: "text-emerald-700 dark:text-emerald-300", icon: "💊" },
-  IMAGING_REPORT: { label: "Imaging", bg: "bg-purple-50 border-purple-200 dark:bg-purple-950/40 dark:border-purple-800", text: "text-purple-700 dark:text-purple-300", icon: "🔬" },
-  DISCHARGE_SUMMARY: { label: "Discharge Summary", bg: "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800", text: "text-amber-800 dark:text-amber-300", icon: "📋" },
-  PREVIOUS_CONSULTATION: { label: "Consultation", bg: "bg-cyan-50 border-cyan-200 dark:bg-cyan-950/40 dark:border-cyan-800", text: "text-cyan-800 dark:text-cyan-300", icon: "🩺" },
-  MEDICAL_CERTIFICATE: { label: "Medical Certificate", bg: "bg-indigo-50 border-indigo-200 dark:bg-indigo-950/40 dark:border-indigo-800", text: "text-indigo-700 dark:text-indigo-300", icon: "📜" },
-  DIAGNOSIS_REPORT: { label: "Previous Record", bg: "bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800", text: "text-rose-700 dark:text-rose-300", icon: "📁" },
-  OTHER: { label: "Other", bg: "bg-slate-100 border-slate-200 dark:bg-slate-800 dark:border-slate-700", text: "text-slate-700 dark:text-slate-300", icon: "📄" },
+const CATEGORY_MAP: Record<string, { label: string; bg: string; text: string; icon: React.ReactNode }> = {
+  LABORATORY_REPORT: { label: "Lab Report", bg: "bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-800", text: "text-blue-700 dark:text-blue-300", icon: <FlaskIcon className="w-3.5 h-3.5" /> },
+  PRESCRIPTION: { label: "Prescription", bg: "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800", text: "text-emerald-700 dark:text-emerald-300", icon: <PillIcon className="w-3.5 h-3.5" /> },
+  IMAGING_REPORT: { label: "Imaging", bg: "bg-purple-50 border-purple-200 dark:bg-purple-950/40 dark:border-purple-800", text: "text-purple-700 dark:text-purple-300", icon: <EyeIcon className="w-3.5 h-3.5" /> },
+  DISCHARGE_SUMMARY: { label: "Discharge Summary", bg: "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800", text: "text-amber-800 dark:text-amber-300", icon: <ClipboardIcon className="w-3.5 h-3.5" /> },
+  PREVIOUS_CONSULTATION: { label: "Consultation", bg: "bg-cyan-50 border-cyan-200 dark:bg-cyan-950/40 dark:border-cyan-800", text: "text-cyan-800 dark:text-cyan-300", icon: <StethoscopeIcon className="w-3.5 h-3.5" /> },
+  MEDICAL_CERTIFICATE: { label: "Medical Certificate", bg: "bg-indigo-50 border-indigo-200 dark:bg-indigo-950/40 dark:border-indigo-800", text: "text-indigo-700 dark:text-indigo-300", icon: <FileTextIcon className="w-3.5 h-3.5" /> },
+  DIAGNOSIS_REPORT: { label: "Previous Record", bg: "bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800", text: "text-rose-700 dark:text-rose-300", icon: <FolderIcon className="w-3.5 h-3.5" /> },
+  OTHER: { label: "Other", bg: "bg-slate-100 border-slate-200 dark:bg-slate-800 dark:border-slate-700", text: "text-slate-700 dark:text-slate-300", icon: <FileTextIcon className="w-3.5 h-3.5" /> },
 };
 
 export interface ParsedClinicalEntities {
@@ -36,7 +57,7 @@ export interface ParsedClinicalEntities {
   uncertainItems?: string[];
 }
 
-export function parseClinicalEntities(rawJson?: string | null): ParsedClinicalEntities | null {
+function parseClinicalEntities(rawJson?: string | null): ParsedClinicalEntities | null {
   if (!rawJson) return null;
   try {
     const data = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
@@ -121,7 +142,7 @@ export default function DocumentCenter({
   const [savingEdit, setSavingEdit] = useState(false);
 
   // Load documents
-  const loadDocuments = async (page: number = pageInfo.pageNumber) => {
+  const loadDocuments = useCallback(async (page: number = pageInfo.pageNumber) => {
     setLoading(true);
     setError(null);
     try {
@@ -147,7 +168,7 @@ export default function DocumentCenter({
     } finally {
       setLoading(false);
     }
-  };
+  }, [patientId, selectedCategory, searchQuery, pageInfo.pageNumber, pageInfo.pageSize]);
 
   // Load doctors for sharing dialog
   useEffect(() => {
@@ -158,8 +179,11 @@ export default function DocumentCenter({
 
   // Trigger reload on filter or search change (reset to page 0)
   useEffect(() => {
-    loadDocuments(0);
-  }, [patientId, selectedCategory, searchQuery]);
+    const timer = setTimeout(() => {
+      void loadDocuments(0);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [patientId, selectedCategory, searchQuery, loadDocuments]);
 
   // Auto-poll when any document is still processing AI in the background
   useEffect(() => {
@@ -406,11 +430,11 @@ export default function DocumentCenter({
   return (
     <div className="space-y-6">
       {/* Document Center Top Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="w-8 h-8 rounded-lg bg-teal/10 dark:bg-teal-950/50 text-teal dark:text-teal-400 flex items-center justify-center font-bold text-lg">
-              📄
+              <FileTextIcon className="w-5 h-5" />
             </span>
             <div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Clinical Document Center</h2>
@@ -435,7 +459,7 @@ export default function DocumentCenter({
       </div>
 
       {/* Search, Filter Pills & Sort Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           {/* Search Input */}
           <div className="relative flex-1">
@@ -459,7 +483,7 @@ export default function DocumentCenter({
                 onClick={() => setSearchQuery("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -521,14 +545,14 @@ export default function DocumentCenter({
 
       {/* Document List / Table */}
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-12 text-center text-slate-400">
           <div className="inline-block animate-spin w-8 h-8 border-4 border-teal border-t-transparent rounded-full mb-3" />
           <p className="text-sm font-medium">Loading clinical documents...</p>
         </div>
       ) : sortedDocuments.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-12 text-center">
           <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto text-2xl mb-4">
-            📂
+            <FolderIcon className="w-8 h-8 text-slate-400 mx-auto" />
           </div>
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">No Documents Found</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1">
@@ -548,7 +572,7 @@ export default function DocumentCenter({
       ) : (
         <div className="space-y-4">
           {/* Desktop Table View */}
-          <div className="hidden lg:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+          <div className="hidden lg:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden shadow-xs">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">
@@ -580,7 +604,7 @@ export default function DocumentCenter({
                               </span>
                               {isRemovedByAdmin && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                                  <span>⛔</span>
+                                  <BanIcon className="w-3.5 h-3.5 shrink-0" />
                                   <span>Removed by Admin</span>
                                 </span>
                               )}
@@ -621,11 +645,11 @@ export default function DocumentCenter({
                       <td className="py-3.5 px-4">
                         {isRemovedByAdmin ? (
                           <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded text-[11px] font-semibold border border-rose-200 dark:border-rose-800">
-                            ⛔ Restricted
+                            <span className="inline-flex items-center gap-1"><BanIcon className="w-3 h-3" /> Restricted</span>
                           </span>
                         ) : doc.processingStatus === "READY" || doc.processingStatus === "COMPLETED" ? (
                           <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded text-[11px] font-semibold border border-emerald-200 dark:border-emerald-800">
-                            ✓ Ready
+                            <span className="inline-flex items-center gap-1"><CheckIcon className="w-3 h-3" /> Ready</span>
                           </span>
                         ) : doc.processingStatus === "PROCESSING" ? (
                           <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded text-[11px] font-semibold border border-amber-200 dark:border-amber-800 animate-pulse">
@@ -633,7 +657,7 @@ export default function DocumentCenter({
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded text-[11px] font-semibold border border-rose-200 dark:border-rose-800">
-                            ⚠ Failed
+                            <span className="inline-flex items-center gap-1"><AlertTriangleIcon className="w-3 h-3" /> Failed</span>
                           </span>
                         )}
                       </td>
@@ -656,9 +680,9 @@ export default function DocumentCenter({
                             }`}
                           >
                             <span>
-                              {doc.aiStatus === "READY" || doc.aiStatus === "COMPLETED" ? "✨" :
-                               doc.aiStatus === "PROCESSING" || doc.aiStatus === "PENDING" ? "⏳" :
-                               doc.aiStatus === "FAILED" ? "❌" : "📋"}
+                              {doc.aiStatus === "READY" || doc.aiStatus === "COMPLETED" ? <CpuIcon className="w-3.5 h-3.5" /> :
+                               doc.aiStatus === "PROCESSING" || doc.aiStatus === "PENDING" ? <ClockIcon className="w-3.5 h-3.5" /> :
+                               doc.aiStatus === "FAILED" ? <XIcon className="w-3.5 h-3.5" /> : <ClipboardIcon className="w-3.5 h-3.5" />}
                             </span>
                             <span>
                               {doc.aiStatus === "READY" || doc.aiStatus === "COMPLETED" ? "Insights Ready" :
@@ -678,12 +702,12 @@ export default function DocumentCenter({
                             title={doc.sharedWithDoctorNames ? `Shared with: ${doc.sharedWithDoctorNames.join(", ")}` : "Shared with clinical team"}
                             className="inline-flex items-center gap-1 text-teal dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 px-2.5 py-1 rounded-md text-xs font-semibold border border-teal-200 dark:border-teal-800 cursor-help"
                           >
-                            <span>👥</span>
+                            <UsersIcon className="w-3.5 h-3.5 shrink-0" />
                             <span>Shared ({doc.sharedWithDoctorIds?.length || 1})</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 dark:border-slate-700">
-                            <span>🔒</span>
+                            <LockIcon className="w-3.5 h-3.5 shrink-0" />
                             <span>Private</span>
                           </span>
                         )}
@@ -698,7 +722,7 @@ export default function DocumentCenter({
                               title="Contact Administrator"
                               className="btn-tactile px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 rounded-lg transition-colors inline-flex items-center gap-1"
                             >
-                              <span>🛡️</span>
+                              <ShieldIcon className="w-3.5 h-3.5 shrink-0" />
                               <span>Contact Admin</span>
                             </button>
                           ) : (
@@ -708,7 +732,7 @@ export default function DocumentCenter({
                                 title="Preview Document"
                                 className="btn-tactile p-1.5 text-slate-600 dark:text-slate-300 hover:text-teal dark:hover:text-teal-400 hover:bg-teal-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
                               >
-                                👁️
+                                <EyeIcon className="w-4 h-4" />
                               </button>
                               <button
                                 onClick={() => api.downloadDocument(doc.id, doc.originalFilename || doc.fileName)}
@@ -723,7 +747,7 @@ export default function DocumentCenter({
                                   title="Rename / Categorize"
                                   className="btn-tactile p-1.5 text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
                                 >
-                                  ✏️
+                                  <PencilIcon className="w-4 h-4" />
                                 </button>
                               )}
                               {canShare && (
@@ -732,7 +756,7 @@ export default function DocumentCenter({
                                   title="Manage Doctor Sharing"
                                   className="btn-tactile p-1.5 text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
                                 >
-                                  🔗
+                                  <LinkIcon className="w-4 h-4" />
                                 </button>
                               )}
                               {canArchive && (
@@ -741,7 +765,7 @@ export default function DocumentCenter({
                                   title="Archive Document"
                                   className="btn-tactile p-1.5 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
                                 >
-                                  🗑️
+                                  <TrashIcon className="w-4 h-4" />
                                 </button>
                               )}
                             </>
@@ -763,7 +787,7 @@ export default function DocumentCenter({
               const isRemovedByAdmin = doc.adminStatus === "REMOVED_BY_ADMIN";
 
               return (
-                <div key={doc.id} className={`bg-white dark:bg-slate-900 border ${isRemovedByAdmin ? "border-rose-200 dark:border-rose-900/60 bg-rose-50/20" : "border-slate-200 dark:border-slate-800"} rounded-2xl p-4 shadow-xs space-y-3`}>
+                <div key={doc.id} className={`bg-white dark:bg-slate-900 border ${isRemovedByAdmin ? "border-rose-200 dark:border-rose-900/60 bg-rose-50/20" : "border-slate-200 dark:border-slate-800"} rounded-lg p-4 shadow-xs space-y-3`}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-2xl">{catInfo.icon}</span>
@@ -784,7 +808,7 @@ export default function DocumentCenter({
                   {isRemovedByAdmin ? (
                     <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-800 dark:text-rose-200 space-y-1">
                       <div className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-300">
-                        <span>⛔</span>
+                        <BanIcon className="w-3.5 h-3.5 shrink-0" />
                         <span>Removed by Administrator</span>
                       </div>
                       <p className="font-medium">{doc.removalReason || "Administrative governance policy / unverified clinical artifact"}</p>
@@ -807,24 +831,24 @@ export default function DocumentCenter({
                     <div className="flex items-center gap-2">
                       {isRemovedByAdmin ? (
                         <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded text-[11px] font-semibold border border-rose-200 dark:border-rose-800">
-                          ⛔ Restricted
+                          <span className="inline-flex items-center gap-1"><BanIcon className="w-3 h-3" /> Restricted</span>
                         </span>
                       ) : (
                         <>
                           {isShared ? (
                             <span className="inline-flex items-center gap-1 text-teal dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 px-2 py-0.5 rounded text-[11px] font-semibold border border-teal-200 dark:border-teal-800">
-                              👥 Shared
+                              <span className="inline-flex items-center gap-1"><UsersIcon className="w-3 h-3" /> Shared</span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-[11px] font-semibold">
-                              🔒 Private
+                              <span className="inline-flex items-center gap-1"><LockIcon className="w-3 h-3" /> Private</span>
                             </span>
                           )}
                           <button
                             onClick={() => handleViewAiAnalysis(doc)}
                             className="btn-tactile text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded text-[11px] font-semibold border border-purple-200 dark:border-purple-800"
                           >
-                            📋 Insights
+                            <span className="inline-flex items-center gap-1"><ClipboardIcon className="w-3.5 h-3.5" /> Insights</span>
                           </button>
                         </>
                       )}
@@ -836,7 +860,7 @@ export default function DocumentCenter({
                           onClick={() => setContactAdminDoc(doc)}
                           className="btn-tactile px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg"
                         >
-                          🛡️ Contact Admin
+                          <span className="inline-flex items-center gap-1"><ShieldIcon className="w-3.5 h-3.5" /> Contact Admin</span>
                         </button>
                       ) : (
                         <>
@@ -844,7 +868,7 @@ export default function DocumentCenter({
                             onClick={() => handlePreview(doc)}
                             className="btn-tactile p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs"
                           >
-                            👁️ Preview
+                            <span className="inline-flex items-center gap-1"><EyeIcon className="w-3.5 h-3.5" /> Preview</span>
                           </button>
                           <button
                             onClick={() => api.downloadDocument(doc.id, doc.originalFilename || doc.fileName)}
@@ -857,7 +881,7 @@ export default function DocumentCenter({
                               onClick={() => handleOpenShare(doc)}
                               className="btn-tactile p-1.5 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-slate-800 rounded-lg text-xs"
                             >
-                              🔗 Share
+                              <span className="inline-flex items-center gap-1"><LinkIcon className="w-3.5 h-3.5" /> Share</span>
                             </button>
                           )}
                         </>
@@ -870,7 +894,7 @@ export default function DocumentCenter({
           </div>
 
           {/* Server-Side Pagination Bar */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300">
             <div>
               Showing <span className="font-semibold text-slate-900 dark:text-slate-100">{sortedDocuments.length}</span> of{" "}
               <span className="font-semibold text-slate-900 dark:text-slate-100">{pageInfo.totalElements}</span> documents
@@ -906,14 +930,14 @@ export default function DocumentCenter({
       {/* ========================================================================= */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Upload Clinical Document</h3>
               <button
                 onClick={() => setShowUploadModal(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1015,11 +1039,11 @@ export default function DocumentCenter({
       {/* ========================================================================= */}
       {showEditModal && selectedDoc && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Edit Document Details</h3>
               <button onClick={() => setShowEditModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1087,7 +1111,7 @@ export default function DocumentCenter({
       {/* ========================================================================= */}
       {showShareModal && selectedDoc && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Manage Document Access</h3>
@@ -1096,7 +1120,7 @@ export default function DocumentCenter({
                 </p>
               </div>
               <button onClick={() => setShowShareModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1144,7 +1168,7 @@ export default function DocumentCenter({
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2 border border-slate-200 dark:border-slate-700">
-              <span className="text-base">🛡️</span>
+              <ShieldIcon className="w-4 h-4 shrink-0" />
               <p>
                 Sharing grants the specified doctor view and download access to this document. All access events are recorded in the patient's immutable audit log.
               </p>
@@ -1167,7 +1191,7 @@ export default function DocumentCenter({
       {/* ========================================================================= */}
       {showPreviewModal && selectedDoc && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full h-[85vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-4xl w-full h-[85vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
             {/* Header */}
             <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <div>
@@ -1193,7 +1217,7 @@ export default function DocumentCenter({
                   }}
                   className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-lg px-2"
                 >
-                  ✕
+                  <XIcon className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -1219,8 +1243,8 @@ export default function DocumentCenter({
                     className="max-h-full max-w-full object-contain rounded-xl shadow-sm bg-white dark:bg-slate-900 p-2 border border-slate-200 dark:border-slate-800"
                   />
                 ) : (
-                  <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-sm max-w-md text-center space-y-3 border border-slate-200 dark:border-slate-800">
-                    <span className="text-4xl">📄</span>
+                  <div className="bg-white dark:bg-slate-900 p-8 rounded-lg shadow-sm max-w-md text-center space-y-3 border border-slate-200 dark:border-slate-800">
+                    <span className="text-4xl"><FileTextIcon className="w-10 h-10 text-slate-400 mx-auto" /></span>
                     <h4 className="font-bold text-slate-800 dark:text-slate-100">Word Document Preview</h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       DOC and DOCX files require client-side word processors. Click below to download and view the original file safely.
@@ -1247,11 +1271,11 @@ export default function DocumentCenter({
       {/* ========================================================================= */}
       {showAiModal && selectedDoc && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden">
             <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-teal/10 dark:bg-teal-950/50 text-teal dark:text-teal-400 flex items-center justify-center text-lg font-bold">
-                  📋
+                  <ClipboardIcon className="w-4 h-4 shrink-0" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">AI Clinical Document Analysis</h3>
@@ -1261,7 +1285,7 @@ export default function DocumentCenter({
                 </div>
               </div>
               <button onClick={() => setShowAiModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 text-lg">
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1312,7 +1336,7 @@ export default function DocumentCenter({
                     {/* Summary */}
                     <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
                       <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <span>📝</span> Grounded Clinical Summary
+                        <FileTextIcon className="w-4 h-4 shrink-0" /> Grounded Clinical Summary
                       </h4>
                       <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
                         {docDetail.aiAnalysis.summaryText}
@@ -1323,7 +1347,7 @@ export default function DocumentCenter({
                     <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
                       <div className="bg-slate-100/80 dark:bg-slate-800/80 px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                         <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-                          <span>🧪</span> Identified Lab Values ({labResults.length})
+                          <FlaskIcon className="w-4 h-4 shrink-0" /> Identified Lab Values ({labResults.length})
                         </h4>
                       </div>
                       {labResults.length > 0 ? (
@@ -1373,7 +1397,7 @@ export default function DocumentCenter({
                       {/* Medications */}
                       <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-800/60">
                         <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                          <span>💊</span> Detected Medications ({medications.length})
+                          <PillIcon className="w-4 h-4 shrink-0" /> Detected Medications ({medications.length})
                         </h4>
                         {medications.length > 0 ? (
                           <div className="space-y-2">
@@ -1395,7 +1419,7 @@ export default function DocumentCenter({
                       {/* Diagnoses & Conditions */}
                       <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-800/60">
                         <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                          <span>📋</span> Diagnoses & Conditions ({diagnoses.length})
+                          <ClipboardIcon className="w-4 h-4 shrink-0" /> Diagnoses & Conditions ({diagnoses.length})
                         </h4>
                         {diagnoses.length > 0 ? (
                           <div className="flex flex-wrap gap-1.5">
@@ -1419,7 +1443,7 @@ export default function DocumentCenter({
                     {/* Uncertain Items if any */}
                     {uncertainItems.length > 0 && (
                       <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-3 text-xs text-amber-900 dark:text-amber-200">
-                        <span className="font-bold block mb-1">⚠️ Ambiguous or Low-Confidence Terms:</span>
+                        <span className="font-bold block mb-1"><AlertTriangleIcon className="w-3.5 h-3.5 inline mr-1" /> Ambiguous or Low-Confidence Terms:</span>
                         <ul className="list-disc list-inside space-y-0.5 text-[11px]">
                           {uncertainItems.map((item, idx) => (
                             <li key={idx}>{item}</li>
@@ -1442,7 +1466,7 @@ export default function DocumentCenter({
 
                     {/* Mandatory Clinical Advisory Disclaimer */}
                     <div className="bg-teal/5 dark:bg-teal-950/30 border border-teal/20 dark:border-teal-800/60 rounded-xl p-3 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
-                      <span className="text-base">🛡️</span>
+                      <ShieldIcon className="w-4 h-4 shrink-0" />
                       <div>
                         <p className="font-semibold text-slate-900 dark:text-slate-100 mb-0.5">Clinical Decision Support Advisory</p>
                         <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-normal">
@@ -1483,7 +1507,7 @@ export default function DocumentCenter({
                   }}
                   className="btn-tactile px-4 py-2 text-xs font-semibold bg-teal/10 dark:bg-teal-950/50 text-teal dark:text-teal-300 hover:bg-teal/20 dark:hover:bg-teal-900/50 rounded-lg flex items-center gap-1.5 transition-colors"
                 >
-                  <span>📄</span> Download / View Original Source File
+                  <FileTextIcon className="w-4 h-4 shrink-0" /> Download / View Original Source File
                 </button>
               )}
               <button
@@ -1502,9 +1526,9 @@ export default function DocumentCenter({
       {/* ========================================================================= */}
       {showArchiveConfirm && selectedDoc && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4">
             <div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl mx-auto">
-              🗑️
+              <TrashIcon className="w-4 h-4" />
             </div>
             <div className="text-center space-y-1">
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Archive Clinical Document?</h3>
@@ -1543,17 +1567,17 @@ export default function DocumentCenter({
       {/* ========================================================================= */}
       {contactAdminDoc && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4 animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-100 dark:border-slate-800 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
-                <span className="text-xl">🛡️</span>
+                <ShieldIcon className="w-5 h-5 shrink-0" />
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Document Governance Notice</h3>
               </div>
               <button
                 onClick={() => setContactAdminDoc(null)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 

@@ -2,6 +2,18 @@ import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { LongitudinalClinicalInsights, RiskPredictionResult } from "../../api/client";
 import { triggerHaptic } from "../../utils/haptics";
+import {
+  ActivityIcon,
+  AlertTriangleIcon,
+  ClipboardIcon,
+  CpuIcon,
+  EyeIcon,
+  LinkIcon,
+  RefreshIcon,
+  ShieldIcon,
+  StethoscopeIcon,
+  TrendingUpIcon,
+} from "../ui/Icons";
 
 interface HealthInsightsSectionProps {
   insights: LongitudinalClinicalInsights | null;
@@ -20,39 +32,38 @@ export default function HealthInsightsSection({
 }: HealthInsightsSectionProps) {
   const { t, i18n } = useTranslation();
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
-  const [currentPhase, setCurrentPhase] = useState<number>(1);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-  const [timedOut, setTimedOut] = useState<boolean>(false);
   const timerRef = useRef<any>(null);
+
+  const currentPhase = !loading
+    ? 1
+    : elapsedSeconds < 3
+    ? 1
+    : elapsedSeconds < 7
+    ? 2
+    : elapsedSeconds < 12
+    ? 3
+    : elapsedSeconds < 20
+    ? 4
+    : 5;
+  const timedOut = loading && elapsedSeconds >= 45;
 
   // Phased progress tracking during AI generation
   useEffect(() => {
-    if (loading) {
-      setElapsedSeconds(0);
-      setTimedOut(false);
-      setCurrentPhase(1);
-
-      const startTime = Date.now();
-      timerRef.current = setInterval(() => {
-        const secs = Math.floor((Date.now() - startTime) / 1000);
-        setElapsedSeconds(secs);
-
-        if (secs < 3) setCurrentPhase(1);
-        else if (secs < 7) setCurrentPhase(2);
-        else if (secs < 12) setCurrentPhase(3);
-        else if (secs < 20) setCurrentPhase(4);
-        else setCurrentPhase(5);
-
-        if (secs >= 45) {
-          setTimedOut(true);
-        }
-      }, 1000);
-    } else {
+    if (!loading) {
       if (timerRef.current) clearInterval(timerRef.current);
-      setTimedOut(false);
+      return;
     }
 
+    const startTime = Date.now();
+    const resetTimer = setTimeout(() => setElapsedSeconds(0), 0);
+    timerRef.current = setInterval(() => {
+      const secs = Math.floor((Date.now() - startTime) / 1000);
+      setElapsedSeconds(secs);
+    }, 1000);
+
     return () => {
+      clearTimeout(resetTimer);
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [loading]);
@@ -73,7 +84,7 @@ export default function HealthInsightsSection({
   return (
     <div className="space-y-6">
       {/* Section Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider block">
@@ -87,12 +98,12 @@ export default function HealthInsightsSection({
                     : "bg-teal-50 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800"
                 }`}
               >
-                <span>{isSafeFallback ? "🛡️" : "⚡"}</span>
+                {isSafeFallback ? <ShieldIcon className="w-3.5 h-3.5" /> : <CpuIcon className="w-3.5 h-3.5" />}
                 <span>{isSafeFallback ? t("ai.status.fallbackBadge") : t("ai.status.aiBadge")}</span>
               </span>
             )}
           </div>
-          <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
+          <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
             {t("ai.title")}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -119,7 +130,10 @@ export default function HealthInsightsSection({
                 <span>{phaseLabels[currentPhase - 1] || t("ai.status.analyzing")}</span>
               </>
             ) : (
-              <span>⚡ {t("common.actions.refresh")} {t("ai.title")}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <RefreshIcon className="w-3.5 h-3.5" />
+                <span>{t("common.actions.refresh")} {t("ai.title")}</span>
+              </span>
             )}
           </button>
         )}
@@ -127,7 +141,7 @@ export default function HealthInsightsSection({
 
       {/* Non-Diagnostic Disclaimer */}
       <div className="p-3.5 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 rounded-xl flex items-start gap-2.5">
-        <span className="text-base shrink-0">🛡️</span>
+        <ShieldIcon className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
         <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
           {insights?.clinical_disclaimer || t("ai.disclaimer")}
         </p>
@@ -135,9 +149,9 @@ export default function HealthInsightsSection({
 
       {/* Loading Phased Progress Box */}
       {loading && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs text-center space-y-5 animate-in fade-in duration-200">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 sm:p-8 shadow-xs text-center space-y-5 animate-in fade-in duration-200">
           <div className="relative flex justify-center">
-            <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/80 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-600 dark:text-teal-300">
+            <div className="w-14 h-14 rounded-lg bg-teal-50 dark:bg-teal-950/80 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-600 dark:text-teal-300">
               <svg className="animate-spin h-7 w-7 text-teal" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -146,7 +160,7 @@ export default function HealthInsightsSection({
           </div>
 
           <div>
-            <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+            <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {phaseLabels[currentPhase - 1]}
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -173,8 +187,9 @@ export default function HealthInsightsSection({
           {/* Timeout Warning */}
           {timedOut && (
             <div className="mt-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900/60 max-w-md mx-auto text-center space-y-3">
-              <p className="text-xs text-amber-900 dark:text-amber-200 font-semibold">
-                ⚠️ {t("ai.status.timeout.message")}
+              <p className="text-xs text-amber-900 dark:text-amber-200 font-semibold flex items-center justify-center gap-1.5">
+                <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("ai.status.timeout.message")}</span>
               </p>
               <div className="flex items-center justify-center gap-2">
                 <button
@@ -183,9 +198,10 @@ export default function HealthInsightsSection({
                     triggerHaptic(10);
                     onGenerate();
                   }}
-                  className="btn-tactile px-3 py-1.5 rounded-lg bg-teal text-white text-xs font-bold shadow-xs hover:bg-teal-dark cursor-pointer"
+                  className="btn-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal text-white text-xs font-bold shadow-xs hover:bg-teal-dark cursor-pointer"
                 >
-                  🔄 {t("ai.status.timeout.retry")}
+                  <RefreshIcon className="w-3.5 h-3.5" />
+                  <span>{t("ai.status.timeout.retry")}</span>
                 </button>
               </div>
             </div>
@@ -195,8 +211,10 @@ export default function HealthInsightsSection({
 
       {/* Main Insights Content */}
       {!loading && !insights && (
-        <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-3">
-          <span className="text-3xl block">💡</span>
+        <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-8 space-y-3">
+          <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal dark:text-teal-400 border border-teal-100 dark:border-teal-900/60 flex items-center justify-center mx-auto">
+            <ActivityIcon className="w-5 h-5" />
+          </div>
           <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">
             {t("ai.status.ready")}
           </h4>
@@ -209,7 +227,8 @@ export default function HealthInsightsSection({
               onClick={onGenerate}
               className="btn-tactile mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal text-white text-xs font-bold shadow-xs hover:bg-teal-dark transition cursor-pointer"
             >
-              ⚡ Generate Health Insights
+              <ActivityIcon className="w-3.5 h-3.5" />
+              <span>Generate Health Insights</span>
             </button>
           )}
         </div>
@@ -222,10 +241,10 @@ export default function HealthInsightsSection({
           {/* ========================================================================= */}
           <div className="lg:col-span-8 space-y-4">
             {/* Card 1: PAST CLINICAL TRAJECTORY */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2.5 transition hover:border-slate-300 dark:hover:border-slate-700">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-2.5 transition hover:border-slate-300 dark:hover:border-slate-700">
               <div className="flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center font-bold text-sm shrink-0">
-                  📜
+                <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+                  <ClipboardIcon className="w-4 h-4" />
                 </span>
                 <div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -236,7 +255,7 @@ export default function HealthInsightsSection({
                   </p>
                 </div>
               </div>
-              <div className="bg-slate-50/80 dark:bg-slate-850 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+              <div className="bg-slate-50/80 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                 <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed font-normal">
                   {insights.past_clinical_trajectory || t("common.noData")}
                 </p>
@@ -244,10 +263,10 @@ export default function HealthInsightsSection({
             </div>
 
             {/* Card 2: CURRENT CLINICAL STATUS */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2.5 transition hover:border-slate-300 dark:hover:border-slate-700">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-2.5 transition hover:border-slate-300 dark:hover:border-slate-700">
               <div className="flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-sm shrink-0">
-                  🩺
+                <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+                  <StethoscopeIcon className="w-4 h-4" />
                 </span>
                 <div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -258,7 +277,7 @@ export default function HealthInsightsSection({
                   </p>
                 </div>
               </div>
-              <div className="bg-slate-50/80 dark:bg-slate-850 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+              <div className="bg-slate-50/80 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                 <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed font-normal">
                   {insights.current_clinical_status || t("common.noData")}
                 </p>
@@ -266,10 +285,10 @@ export default function HealthInsightsSection({
             </div>
 
             {/* Card 3: TREND & PROGRESSION ANALYSIS */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2.5 transition hover:border-slate-300 dark:hover:border-slate-700">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-2.5 transition hover:border-slate-300 dark:hover:border-slate-700">
               <div className="flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0">
-                  📈
+                <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+                  <TrendingUpIcon className="w-4 h-4" />
                 </span>
                 <div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -280,7 +299,7 @@ export default function HealthInsightsSection({
                   </p>
                 </div>
               </div>
-              <div className="bg-slate-50/80 dark:bg-slate-850 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+              <div className="bg-slate-50/80 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                 <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed font-normal">
                   {insights.trend_progression_analysis || t("common.noData")}
                 </p>
@@ -288,10 +307,10 @@ export default function HealthInsightsSection({
             </div>
 
             {/* Card 4: FUTURE RISK STRATIFICATION */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2.5 transition hover:border-slate-300 dark:hover:border-slate-700">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-2.5 transition hover:border-slate-300 dark:hover:border-slate-700">
               <div className="flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center font-bold text-sm shrink-0">
-                  ⚠️
+                <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+                  <AlertTriangleIcon className="w-4 h-4" />
                 </span>
                 <div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -302,7 +321,7 @@ export default function HealthInsightsSection({
                   </p>
                 </div>
               </div>
-              <div className="bg-slate-50/80 dark:bg-slate-850 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+              <div className="bg-slate-50/80 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                 <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed font-normal">
                   {insights.future_risk_stratification || t("common.noData")}
                 </p>
@@ -315,14 +334,14 @@ export default function HealthInsightsSection({
           {/* ========================================================================= */}
           <div className="lg:col-span-4 space-y-4">
             {/* Quick Summary / Status Card */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-3">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-3">
               <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                <span>🛡️</span>
+                <ShieldIcon className="w-3.5 h-3.5 text-teal dark:text-teal-400" />
                 <span>{i18n.language === "gu" ? "ઝડપી સારાંશ (At-a-Glance)" : "At-a-Glance Summary"}</span>
               </h4>
 
               <div className="space-y-2 text-xs">
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
                   <span className="text-slate-500 dark:text-slate-400 text-[11px]">
                     {t("ai.technicalDetails.modelVersion")}
                   </span>
@@ -331,7 +350,7 @@ export default function HealthInsightsSection({
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
                   <span className="text-slate-500 dark:text-slate-400 text-[11px]">
                     {t("ai.technicalDetails.dataset")}
                   </span>
@@ -341,7 +360,7 @@ export default function HealthInsightsSection({
                 </div>
 
                 {riskAssessment?.riskScore !== undefined && (
-                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
                     <span className="text-slate-500 dark:text-slate-400 text-[11px]">
                       {t("ai.technicalDetails.riskScore")}
                     </span>
@@ -355,9 +374,9 @@ export default function HealthInsightsSection({
 
             {/* Symptoms to Watch (Structured Cards) */}
             {insights.symptoms_to_monitor && insights.symptoms_to_monitor.length > 0 && (
-              <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-3">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-base">👀</span>
+                  <EyeIcon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <div>
                     <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {t("ai.sections.symptoms")}
@@ -384,9 +403,9 @@ export default function HealthInsightsSection({
 
             {/* Evidence & Provenance Chips */}
             {insights.evidence_provenance && insights.evidence_provenance.length > 0 && (
-              <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-3">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-base">🔗</span>
+                  <LinkIcon className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                   <div>
                     <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {t("ai.sections.evidence")}
@@ -401,7 +420,7 @@ export default function HealthInsightsSection({
                   {insights.evidence_provenance.map((ev, idx) => (
                     <div
                       key={idx}
-                      className="text-[11px] font-mono text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-850 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800"
+                      className="text-[11px] font-mono text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800"
                     >
                       {ev}
                     </div>
@@ -425,7 +444,7 @@ export default function HealthInsightsSection({
               </button>
 
               {showTechnicalDetails && (
-                <div className="mt-2.5 p-4 bg-slate-50 dark:bg-slate-850 rounded-2xl border border-slate-200 dark:border-slate-700/80 text-xs space-y-2 animate-in fade-in duration-100">
+                <div className="mt-2.5 p-4 bg-slate-50 dark:bg-slate-800/70 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs space-y-2 animate-in fade-in duration-100">
                   <div className="space-y-2">
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">

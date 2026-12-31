@@ -1,32 +1,10 @@
-import { createContext, useContext, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import type { ReactNode } from "react";
 import { api, API_BASE, type NotificationItem } from "../api/client";
-import { useAuth } from "./AuthContext";
+import { useAuth } from "./useAuth";
 import { triggerHaptic } from "../utils/haptics";
-
-export interface AppToast {
-  id?: string;
-  type: "success" | "error" | "warning" | "info";
-  title?: string;
-  message: string;
-  retry?: () => void;
-  duration?: number;
-}
-
-interface NotificationContextValue {
-  notifications: NotificationItem[];
-  unreadCount: number;
-  markAsRead: (id: number) => Promise<void>;
-  markAllAsRead: () => Promise<void>;
-  refresh: () => Promise<void>;
-  latestToast: NotificationItem | null;
-  clearToast: () => void;
-  showToast: (toast: AppToast) => void;
-  appToast: AppToast | null;
-  clearAppToast: () => void;
-}
-
-const NotificationContext = createContext<NotificationContextValue | undefined>(undefined);
+import { AlertTriangleIcon, CheckIcon, InfoIcon, RefreshIcon, XIcon } from "../components/ui/Icons";
+import { NotificationContext, type AppToast } from "./useNotifications";
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -36,7 +14,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const toastTimerRef = useRef<any>(null);
   const appToastTimerRef = useRef<any>(null);
 
-  const loadNotifications = async () => {
+  const loadNotifications = useCallback(async () => {
     if (!user) return;
     try {
       const items = await api.listNotifications();
@@ -51,19 +29,23 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore network errors
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     if (!user) {
-      setNotifications([]);
-      setLatestToast(null);
-      return;
+      const clearTimer = setTimeout(() => {
+        setNotifications([]);
+        setLatestToast(null);
+      }, 0);
+      return () => clearTimeout(clearTimer);
     }
 
-    loadNotifications();
+    const initTimer = setTimeout(() => {
+      void loadNotifications();
+    }, 0);
 
     const token = localStorage.getItem("cc_token");
-    if (!token) return;
+    if (!token) return () => clearTimeout(initTimer);
 
     let eventSource: EventSource | null = null;
     let retryTimer: any = null;
@@ -116,11 +98,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     return () => {
       isMounted = false;
+      clearTimeout(initTimer);
       if (eventSource) eventSource.close();
       if (retryTimer) clearTimeout(retryTimer);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, [user]);
+  }, [user, loadNotifications]);
 
   const markAsRead = async (id: number) => {
     try {
@@ -227,7 +210,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                 : "bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300"
             }`}
           >
-            {appToast.type === "success" ? "✓" : appToast.type === "error" ? "✕" : appToast.type === "warning" ? "!" : "ℹ"}
+            {appToast.type === "success" ? <CheckIcon className="w-4 h-4" /> : appToast.type === "error" ? <XIcon className="w-4 h-4" /> : appToast.type === "warning" ? <AlertTriangleIcon className="w-4 h-4" /> : <InfoIcon className="w-4 h-4" />}
           </div>
 
           <div className="flex-1 min-w-0">
@@ -248,7 +231,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                 }}
                 className="mt-2 text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
-                <span>🔄</span>
+                <RefreshIcon className="w-3.5 h-3.5" />
                 <span>Retry</span>
               </button>
             )}
@@ -260,7 +243,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             aria-label="Dismiss alert"
           >
-            ✕
+            <XIcon className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -294,10 +277,4 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       )}
     </NotificationContext.Provider>
   );
-}
-
-export function useNotifications() {
-  const ctx = useContext(NotificationContext);
-  if (!ctx) throw new Error("useNotifications must be used within NotificationProvider");
-  return ctx;
 }

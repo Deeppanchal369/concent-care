@@ -14,7 +14,17 @@ import {
   type DocumentDetail,
 } from "../api/client";
 import { triggerHaptic } from "../utils/haptics";
-import { useNotifications } from "../context/NotificationContext";
+import { useNotifications } from "../context/useNotifications";
+import {
+  BarChartIcon,
+  ClipboardIcon,
+  CpuIcon,
+  FileTextIcon,
+  LinkIcon,
+  SearchIcon,
+  UsersIcon,
+  XIcon,
+} from "../components/ui/Icons";
 
 type AdminSection = "dashboard" | "people" | "careTeams" | "documents" | "oversight";
 
@@ -103,7 +113,10 @@ export default function Admin() {
   };
 
   useEffect(() => {
-    loadData();
+    const timer = setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Filtered Users
@@ -150,18 +163,6 @@ export default function Admin() {
   const paginatedUsers = filteredUsers.slice(userPage * userPageSize, (userPage + 1) * userPageSize);
   const paginatedDocuments = filteredDocuments.slice(docPage * docPageSize, (docPage + 1) * docPageSize);
   const paginatedAuditLogs = filteredAuditLogs.slice(auditPage * auditPageSize, (auditPage + 1) * auditPageSize);
-
-  useEffect(() => {
-    setUserPage(0);
-  }, [userQuery, userRoleFilter]);
-
-  useEffect(() => {
-    setDocPage(0);
-  }, [docStatusFilter]);
-
-  useEffect(() => {
-    setAuditPage(0);
-  }, [auditQuery]);
 
   // User Actions
   const handleCreateStaff = async (e: FormEvent) => {
@@ -399,14 +400,14 @@ export default function Admin() {
   return (
     <div className="space-y-6">
       {/* Admin Command Center Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider block">
               {t("common.appName")} · {t("common.roles.admin")}
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
-              {t("admin.title")} 🛡️
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
+              {t("admin.title")}
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               {t("admin.subtitle")}
@@ -431,11 +432,11 @@ export default function Admin() {
       {/* 5 Primary Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200 dark:border-slate-800">
         {[
-          { key: "dashboard", label: t("admin.sections.dashboard"), icon: "📊" },
-          { key: "people", label: t("admin.sections.people"), icon: "👥" },
-          { key: "careTeams", label: t("admin.sections.careTeams"), icon: "🤝" },
-          { key: "documents", label: t("admin.sections.documents"), icon: "📑" },
-          { key: "oversight", label: t("admin.sections.oversight"), icon: "🔍" },
+          { key: "dashboard", label: t("admin.sections.dashboard"), icon: <BarChartIcon className="w-3.5 h-3.5" /> },
+          { key: "people", label: t("admin.sections.people"), icon: <UsersIcon className="w-3.5 h-3.5" /> },
+          { key: "careTeams", label: t("admin.sections.careTeams"), icon: <LinkIcon className="w-3.5 h-3.5" /> },
+          { key: "documents", label: t("admin.sections.documents"), icon: <FileTextIcon className="w-3.5 h-3.5" /> },
+          { key: "oversight", label: t("admin.sections.oversight"), icon: <SearchIcon className="w-3.5 h-3.5" /> },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -462,7 +463,7 @@ export default function Admin() {
       {activeSection === "dashboard" && (
         <div className="space-y-6 animate-in fade-in duration-150">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-lg shadow-xs">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
                 {t("admin.metrics.totalUsers")}
               </span>
@@ -472,7 +473,7 @@ export default function Admin() {
               <p className="text-xs text-teal mt-1 font-medium">Doctors, nurses, patients, staff</p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-lg shadow-xs">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
                 {t("admin.metrics.careTeams")}
               </span>
@@ -482,7 +483,7 @@ export default function Admin() {
               <p className="text-xs text-blue-600 mt-1 font-medium">Attending physician teams</p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-lg shadow-xs">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
                 {t("admin.metrics.docsUnderReview")}
               </span>
@@ -492,7 +493,7 @@ export default function Admin() {
               <p className="text-xs text-amber-600 mt-1 font-medium">Active clinical documents</p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-lg shadow-xs">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
                 {t("admin.metrics.systemHealth")}
               </span>
@@ -504,7 +505,7 @@ export default function Admin() {
           </div>
 
           {/* Quick Shortcuts */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Quick Administrative Actions
             </h3>
@@ -514,7 +515,7 @@ export default function Admin() {
                 onClick={() => setActiveSection("people")}
                 className="btn-tactile p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal text-left cursor-pointer transition"
               >
-                <span className="text-xl block mb-1">👥</span>
+                <UsersIcon className="w-5 h-5 text-teal dark:text-teal-400 mb-2" />
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100 block">
                   {t("admin.sections.people")}
                 </span>
@@ -526,7 +527,7 @@ export default function Admin() {
                 onClick={() => setActiveSection("careTeams")}
                 className="btn-tactile p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal text-left cursor-pointer transition"
               >
-                <span className="text-xl block mb-1">🤝</span>
+                <LinkIcon className="w-5 h-5 text-blue-600 dark:text-blue-400 mb-2" />
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100 block">
                   {t("admin.sections.careTeams")}
                 </span>
@@ -538,7 +539,7 @@ export default function Admin() {
                 onClick={() => setActiveSection("documents")}
                 className="btn-tactile p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal text-left cursor-pointer transition"
               >
-                <span className="text-xl block mb-1">📑</span>
+                <FileTextIcon className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mb-2" />
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100 block">
                   {t("admin.sections.documents")}
                 </span>
@@ -553,7 +554,7 @@ export default function Admin() {
       {/* 2. PEOPLE & STAFF SECTION */}
       {/* ========================================================================= */}
       {activeSection === "people" && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -568,7 +569,7 @@ export default function Admin() {
               <input
                 type="text"
                 value={userQuery}
-                onChange={(e) => setUserQuery(e.target.value)}
+                onChange={(e) => { setUserQuery(e.target.value); setUserPage(0); }}
                 placeholder="Search username, name, email..."
                 className="px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-teal"
               />
@@ -594,7 +595,7 @@ export default function Admin() {
               <button
                 key={f.role}
                 type="button"
-                onClick={() => setUserRoleFilter(f.role)}
+                onClick={() => { setUserRoleFilter(f.role); setUserPage(0); }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                   userRoleFilter === f.role
                     ? "bg-teal text-white"
@@ -620,7 +621,7 @@ export default function Admin() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {paginatedUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-850">
+                  <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
                     <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                       {u.fullName}
                       <span className="block text-slate-400 font-normal">{u.email}</span>
@@ -711,7 +712,7 @@ export default function Admin() {
                 type="button"
                 disabled={userPage === 0}
                 onClick={() => setUserPage((p) => Math.max(0, p - 1))}
-                className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               >
                 {t("common.actions.previous")}
               </button>
@@ -725,7 +726,7 @@ export default function Admin() {
                 type="button"
                 disabled={(userPage + 1) * userPageSize >= filteredUsers.length}
                 onClick={() => setUserPage((p) => p + 1)}
-                className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               >
                 {t("common.actions.next")}
               </button>
@@ -738,7 +739,7 @@ export default function Admin() {
       {/* 3. CARE TEAMS SECTION */}
       {/* ========================================================================= */}
       {activeSection === "careTeams" && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
               {t("admin.careTeams.title")}
@@ -752,13 +753,13 @@ export default function Admin() {
             {doctors.map((doc) => (
               <div
                 key={doc.id}
-                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 flex flex-col justify-between"
+                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
-                        Dr. {doc.fullName}
+                        {doc.fullName.startsWith("Dr.") ? doc.fullName : `Dr. ${doc.fullName}`}
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         {doc.specialization} · {doc.departmentName || "General"}
@@ -794,7 +795,7 @@ export default function Admin() {
                               className="text-rose-500 hover:text-rose-700 font-bold ml-2 cursor-pointer"
                               title={t("admin.careTeams.removeNurse")}
                             >
-                              ✕
+                              <XIcon className="w-4 h-4" />
                             </button>
                           </div>
                         ))}
@@ -828,7 +829,7 @@ export default function Admin() {
       {/* 4. DOCUMENTS GOVERNANCE SECTION */}
       {/* ========================================================================= */}
       {activeSection === "documents" && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -844,7 +845,7 @@ export default function Admin() {
                 <button
                   key={st}
                   type="button"
-                  onClick={() => setDocStatusFilter(st)}
+                  onClick={() => { setDocStatusFilter(st); setDocPage(0); }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     docStatusFilter === st
                       ? "bg-teal text-white"
@@ -871,7 +872,7 @@ export default function Admin() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {paginatedDocuments.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-slate-50 dark:hover:bg-slate-850">
+                  <tr key={doc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
                     <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                       {doc.title || doc.fileName}
                     </td>
@@ -970,7 +971,7 @@ export default function Admin() {
                 type="button"
                 disabled={docPage === 0}
                 onClick={() => setDocPage((p) => Math.max(0, p - 1))}
-                className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               >
                 {t("common.actions.previous")}
               </button>
@@ -984,7 +985,7 @@ export default function Admin() {
                 type="button"
                 disabled={(docPage + 1) * docPageSize >= filteredDocuments.length}
                 onClick={() => setDocPage((p) => p + 1)}
-                className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               >
                 {t("common.actions.next")}
               </button>
@@ -1008,7 +1009,7 @@ export default function Admin() {
                   : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
               }`}
             >
-              📜 {t("admin.audit.title")}
+              <span className="inline-flex items-center gap-1.5"><ClipboardIcon className="w-3.5 h-3.5" /><span>{t("admin.audit.title")}</span></span>
             </button>
             <button
               type="button"
@@ -1019,12 +1020,12 @@ export default function Admin() {
                   : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
               }`}
             >
-              🤖 {t("admin.sections.models")}
+              <span className="inline-flex items-center gap-1.5"><CpuIcon className="w-3.5 h-3.5" /><span>{t("admin.sections.models")}</span></span>
             </button>
           </div>
 
           {oversightTab === "audit" ? (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -1037,7 +1038,7 @@ export default function Admin() {
                 <input
                   type="text"
                   value={auditQuery}
-                  onChange={(e) => setAuditQuery(e.target.value)}
+                  onChange={(e) => { setAuditQuery(e.target.value); setAuditPage(0); }}
                   placeholder="Filter actor, action, resource..."
                   className="px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-teal"
                 />
@@ -1056,7 +1057,7 @@ export default function Admin() {
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {paginatedAuditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-850">
+                      <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
                         <td className="py-2 px-3 text-slate-400 font-mono text-[11px]">
                           {new Date(log.timestamp).toLocaleString()}
                         </td>
@@ -1117,7 +1118,7 @@ export default function Admin() {
                     type="button"
                     disabled={auditPage === 0}
                     onClick={() => setAuditPage((p) => Math.max(0, p - 1))}
-                    className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                   >
                     {t("common.actions.previous")}
                   </button>
@@ -1131,7 +1132,7 @@ export default function Admin() {
                     type="button"
                     disabled={(auditPage + 1) * auditPageSize >= filteredAuditLogs.length}
                     onClick={() => setAuditPage((p) => p + 1)}
-                    className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    className="btn-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                   >
                     {t("common.actions.next")}
                   </button>
@@ -1141,7 +1142,7 @@ export default function Admin() {
           ) : (
             <div className="space-y-6">
               {/* Dataset Registry */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     Real-World Clinical Dataset Governance
@@ -1155,7 +1156,7 @@ export default function Admin() {
                   {datasets.map((ds) => (
                     <div
                       key={ds.id}
-                      className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 space-y-2 text-xs"
+                      className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/70 space-y-2 text-xs"
                     >
                       <div className="flex items-start justify-between">
                         <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">
@@ -1184,7 +1185,7 @@ export default function Admin() {
               </div>
 
               {/* Model Registry */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     Active ML Model Registry
@@ -1198,7 +1199,7 @@ export default function Admin() {
                   {models.map((m) => (
                     <div
                       key={m.id}
-                      className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 space-y-2 text-xs"
+                      className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/70 space-y-2 text-xs"
                     >
                       <div className="flex items-start justify-between">
                         <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">
@@ -1226,7 +1227,7 @@ export default function Admin() {
       {/* Add Staff Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 {t("admin.people.addStaff")}
@@ -1236,7 +1237,7 @@ export default function Admin() {
                 onClick={() => setShowCreateModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1360,7 +1361,7 @@ export default function Admin() {
       {/* Edit User Modal */}
       {showEditUserModal && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 Edit User: {selectedUser.username}
@@ -1370,7 +1371,7 @@ export default function Admin() {
                 onClick={() => setShowEditUserModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1437,7 +1438,7 @@ export default function Admin() {
       {/* Reset Password Modal */}
       {showResetPasswordModal && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 Reset Password: {selectedUser.username}
@@ -1447,7 +1448,7 @@ export default function Admin() {
                 onClick={() => setShowResetPasswordModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1504,7 +1505,7 @@ export default function Admin() {
       {/* Allocate Nurse Modal */}
       {showAllocateModal && selectedDoctor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 {t("admin.careTeams.allocateNurse")}
@@ -1514,13 +1515,13 @@ export default function Admin() {
                 onClick={() => setShowAllocateModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleAllocateNurse} className="space-y-4 text-xs">
               <p className="text-slate-600 dark:text-slate-300">
-                Allocate a nurse to Dr. {selectedDoctor.fullName} ({selectedDoctor.specialization}):
+                Allocate a nurse to {selectedDoctor.fullName.startsWith("Dr.") ? selectedDoctor.fullName : `Dr. ${selectedDoctor.fullName}`} ({selectedDoctor.specialization}):
               </p>
 
               <div>
@@ -1566,7 +1567,7 @@ export default function Admin() {
       {/* Remove Document Modal */}
       {showRemoveDocModal && selectedDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 {t("admin.documentGovernance.confirmRemoval")}
@@ -1576,7 +1577,7 @@ export default function Admin() {
                 onClick={() => setShowRemoveDocModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1625,7 +1626,7 @@ export default function Admin() {
       {/* View Document Modal (Reason required) */}
       {showViewDocModal && selectedDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 Administrative Document Access
@@ -1638,7 +1639,7 @@ export default function Admin() {
                 }}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
@@ -1675,7 +1676,7 @@ export default function Admin() {
                   <p className="text-slate-500">Uploaded: {new Date(docDetail.uploadedAt).toLocaleString()}</p>
                 </div>
                 {docDetail.description && (
-                  <p className="text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-850 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
+                  <p className="text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800/70 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
                     {docDetail.description}
                   </p>
                 )}
@@ -1700,7 +1701,7 @@ export default function Admin() {
       {/* Document Action Audit Modal */}
       {showDocActionsModal && selectedDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 Document Audit Trail (#{selectedDoc.id})
@@ -1710,7 +1711,7 @@ export default function Admin() {
                 onClick={() => setShowDocActionsModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 

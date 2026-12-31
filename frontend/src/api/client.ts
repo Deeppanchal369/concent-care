@@ -628,8 +628,6 @@ export const api = {
   getMyPatient: () => request<Patient>("/api/patients/me"),
   getPatient: (id: number) => request<Patient>(`/api/patients/${id}`),
   listAllPatients: () => request<Patient[]>("/api/patients"),
-  createPatient: (data: Partial<Patient>) =>
-    request<Patient>("/api/patients", { method: "POST", body: JSON.stringify(data) }),
 
   // Doctors & Care Team
   getMyDoctorProfile: () => request<Doctor>("/api/doctors/me"),
@@ -644,14 +642,12 @@ export const api = {
   respondAccessRequest: (requestId: number, status: "APPROVED" | "REJECTED", durationDays: number = 30) =>
     request<void>(`/api/doctors/requests/${requestId}/respond`, { method: "POST", body: JSON.stringify({ status, durationDays }) }),
   listDoctorNurseTeam: () => request<Nurse[]>("/api/doctors/my/nurses"),
-  listDoctorNurses: (doctorId: number) => request<Nurse[]>(`/api/doctors/${doctorId}/nurses`),
   createNurseTask: (data: { doctorId: number; nurseId: number; patientId: number; taskType: string; instructions: string; priority?: string; dueTime?: string }) =>
     request<NurseTask>("/api/nurses/tasks", { method: "POST", body: JSON.stringify(data) }),
   listDoctorTasks: () => request<NurseTask[]>("/api/doctors/my/tasks"),
 
   // Nurse Workstation
   listNurses: () => request<Nurse[]>("/api/nurses"),
-  listNursePatients: () => request<Patient[]>("/api/doctors/my/patients"),
   listNurseTasks: () => request<NurseTask[]>("/api/nurses/my/tasks"),
   updateNurseTaskStatus: (taskId: number, status: string, notes?: string) =>
     request<NurseTask>(`/api/nurses/tasks/${taskId}/status`, { method: "PATCH", body: JSON.stringify({ status, notes }) }),
@@ -662,7 +658,6 @@ export const api = {
   // Consent & Sharing
   listMyConsents: () => request<Consent[]>("/api/consents/my"),
   listMyAccessRequests: () => request<AccessRequest[]>("/api/consents/my-requests"),
-  listIncomingAccessRequests: () => request<AccessRequest[]>("/api/consents/my-requests"),
   listPatientConsents: (patientId: number) => request<Consent[]>(`/api/consents/patient/${patientId}`),
   grantConsent: (data: { doctorId: number; category: string; purpose: string; expiresAt: string }) =>
     request<Consent>("/api/consents/grant", { method: "POST", body: JSON.stringify(data) }),
@@ -810,7 +805,6 @@ export const api = {
 
   // Admin Command Center & Real-World Dataset Governance
   getDashboardStats: () => request<AdminDashboardStats>("/api/admin/dashboard-stats"),
-  getStats: () => request<AdminDashboardStats>("/api/admin/dashboard-stats"),
   listUsers: (query?: string, role?: string, active?: boolean) => {
     const params = new URLSearchParams();
     if (query) params.append("query", query);

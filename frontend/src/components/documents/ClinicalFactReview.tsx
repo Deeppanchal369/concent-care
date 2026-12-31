@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   api,
@@ -7,6 +7,19 @@ import {
   type ConfirmFactDecision,
   type FactConfirmationSummary,
 } from "../../api/client";
+import {
+  AlertTriangleIcon,
+  BarChartIcon,
+  CheckIcon,
+  ClipboardIcon,
+  FileTextIcon,
+  FlaskIcon,
+  PillIcon,
+  ShieldIcon,
+  StethoscopeIcon,
+  XIcon,
+} from "../ui/Icons";
+import type { ReactNode } from "react";
 
 interface ClinicalFactReviewProps {
   documentId?: number;
@@ -15,12 +28,12 @@ interface ClinicalFactReviewProps {
   readOnly?: boolean;
 }
 
-const FACT_TYPE_CONFIG: Record<FactType, { label: string; icon: string; bg: string; text: string }> = {
-  ENCOUNTER: { label: "Clinical Encounter", icon: "🩺", bg: "bg-blue-50 dark:bg-blue-950/80 border-blue-200 dark:border-blue-800", text: "text-blue-800 dark:text-blue-300" },
-  DIAGNOSIS: { label: "Diagnosis / Condition", icon: "📋", bg: "bg-purple-50 dark:bg-purple-950/80 border-purple-200 dark:border-purple-800", text: "text-purple-800 dark:text-purple-300" },
-  MEDICATION: { label: "Medication Regimen", icon: "💊", bg: "bg-emerald-50 dark:bg-emerald-950/80 border-emerald-200 dark:border-emerald-800", text: "text-emerald-800 dark:text-emerald-300" },
-  LAB_REPORT: { label: "Diagnostic Lab Value", icon: "🧪", bg: "bg-amber-50 dark:bg-amber-950/80 border-amber-200 dark:border-amber-800", text: "text-amber-800 dark:text-amber-300" },
-  OBSERVATION: { label: "Clinical Observation", icon: "📊", bg: "bg-cyan-50 dark:bg-cyan-950/80 border-cyan-200 dark:border-cyan-800", text: "text-cyan-800 dark:text-cyan-300" },
+const FACT_TYPE_CONFIG: Record<FactType, { label: string; icon: ReactNode; bg: string; text: string }> = {
+  ENCOUNTER: { label: "Clinical Encounter", icon: <StethoscopeIcon className="w-3.5 h-3.5" />, bg: "bg-blue-50 dark:bg-blue-950/80 border-blue-200 dark:border-blue-800", text: "text-blue-800 dark:text-blue-300" },
+  DIAGNOSIS: { label: "Diagnosis / Condition", icon: <ClipboardIcon className="w-3.5 h-3.5" />, bg: "bg-purple-50 dark:bg-purple-950/80 border-purple-200 dark:border-purple-800", text: "text-purple-800 dark:text-purple-300" },
+  MEDICATION: { label: "Medication Regimen", icon: <PillIcon className="w-3.5 h-3.5" />, bg: "bg-emerald-50 dark:bg-emerald-950/80 border-emerald-200 dark:border-emerald-800", text: "text-emerald-800 dark:text-emerald-300" },
+  LAB_REPORT: { label: "Diagnostic Lab Value", icon: <FlaskIcon className="w-3.5 h-3.5" />, bg: "bg-amber-50 dark:bg-amber-950/80 border-amber-200 dark:border-amber-800", text: "text-amber-800 dark:text-amber-300" },
+  OBSERVATION: { label: "Clinical Observation", icon: <BarChartIcon className="w-3.5 h-3.5" />, bg: "bg-cyan-50 dark:bg-cyan-950/80 border-cyan-200 dark:border-cyan-800", text: "text-cyan-800 dark:text-cyan-300" },
 };
 
 export default function ClinicalFactReview({
@@ -42,7 +55,7 @@ export default function ClinicalFactReview({
   const [rejectionReason, setRejectionReason] = useState<string>("");
   const [rejectingFactId, setRejectingFactId] = useState<number | null>(null);
 
-  const loadFacts = async () => {
+  const loadFacts = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -58,11 +71,14 @@ export default function ClinicalFactReview({
     } finally {
       setLoading(false);
     }
-  };
+  }, [documentId, patientId]);
 
   useEffect(() => {
-    loadFacts();
-  }, [documentId, patientId]);
+    const timer = setTimeout(() => {
+      void loadFacts();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadFacts]);
 
   // Group facts by document ID and fact type
   const pendingFacts = useMemo(() => facts.filter((f) => f.status === "PENDING"), [facts]);
@@ -202,7 +218,7 @@ export default function ClinicalFactReview({
       {/* Needs Review / OCR Warning Banner */}
       {hasNeedsReview && (
         <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-          <span className="text-base">⚠️</span>
+          <AlertTriangleIcon className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
           <div>
             <p className="font-bold">{t("documents.factReview.ocrWarning")}</p>
             <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-normal">
@@ -215,9 +231,12 @@ export default function ClinicalFactReview({
       {/* Summary Message Alert */}
       {summaryMessage && (
         <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
-          <span className="font-semibold">✓ {summaryMessage}</span>
-          <button onClick={() => setSummaryMessage(null)} className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 font-bold ml-2">
-            ✕
+          <span className="font-semibold inline-flex items-center gap-1.5">
+            <CheckIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>{summaryMessage}</span>
+          </span>
+          <button onClick={() => setSummaryMessage(null)} className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 font-bold ml-2 p-0.5 cursor-pointer" aria-label="Dismiss">
+            <XIcon className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -226,7 +245,7 @@ export default function ClinicalFactReview({
       <div className="flex items-center justify-between">
         <div>
           <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-            <span>🛡️</span> {t("documents.factReview.title")} ({pendingFacts.length})
+            <ShieldIcon className="w-3.5 h-3.5 text-teal dark:text-teal-400" /> {t("documents.factReview.title")} ({pendingFacts.length})
           </h4>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {t("documents.factReview.desc")}
@@ -239,7 +258,7 @@ export default function ClinicalFactReview({
             disabled={submitting}
             className="btn-tactile px-3 py-1.5 bg-teal text-white rounded-lg text-xs font-bold hover:bg-teal-dark transition-all disabled:opacity-50 flex items-center gap-1.5 shadow-xs"
           >
-            <span>✓</span> {t("documents.factReview.confirmAll")} ({pendingFacts.length})
+            <CheckIcon className="w-3.5 h-3.5" /> {t("documents.factReview.confirmAll")} ({pendingFacts.length})
           </button>
         )}
       </div>
@@ -250,7 +269,7 @@ export default function ClinicalFactReview({
           {pendingFacts.map((fact) => {
             const cfg = FACT_TYPE_CONFIG[fact.factType] || {
               label: fact.factType,
-              icon: "📄",
+              icon: <FileTextIcon className="w-3.5 h-3.5" />,
               bg: "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700",
               text: "text-slate-800 dark:text-slate-200",
             };
@@ -534,7 +553,7 @@ export default function ClinicalFactReview({
         </div>
       ) : (
         <div className="p-3 bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800 rounded-xl text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-          <span>✓</span> All candidate facts for this record have been confirmed or reviewed.
+          <CheckIcon className="w-3.5 h-3.5 shrink-0" /> All candidate facts for this record have been confirmed or reviewed.
         </div>
       )}
 

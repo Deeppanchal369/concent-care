@@ -263,10 +263,17 @@ Return a valid JSON object matching this schema:
                     continue
                 cleaned_meds.append(med_str)
 
-        # Complement with regex-detected meds if any were missed
+        # Complement with regex-detected meds if any were missed (dedup case-insensitively by drug base name)
         if entities and "medications" in entities:
             for ent_med in entities["medications"]:
-                if ent_med not in cleaned_meds:
+                ent_lower = ent_med.strip().lower()
+                ent_base = re.findall(r"[a-z]+", ent_lower)
+                base_token = ent_base[0] if ent_base else ent_lower
+                already_present = any(
+                    ent_lower == m.lower() or (len(base_token) >= 4 and re.search(rf"\b{re.escape(base_token)}\b", m.lower()))
+                    for m in cleaned_meds
+                )
+                if not already_present:
                     cleaned_meds.append(ent_med)
 
         # 6. Diagnoses Sanitization (strictly grounded in document text and filtered of system commands)

@@ -10,6 +10,7 @@ import {
   type AccessRequest,
 } from "../../api/client";
 import { triggerHaptic } from "../../utils/haptics";
+import { CheckIcon, ClipboardIcon, SearchIcon, XIcon } from "../../components/ui/Icons";
 
 export default function DoctorHome() {
   const { t } = useTranslation();
@@ -68,7 +69,10 @@ export default function DoctorHome() {
   };
 
   useEffect(() => {
-    loadData();
+    const timer = setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Filter patients by debounced query
@@ -153,37 +157,38 @@ export default function DoctorHome() {
       {/* Notice Banner */}
       {taskNotice && (
         <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 px-4 py-3 rounded-xl text-sm flex items-center justify-between animate-in fade-in">
-          <span>✓ {taskNotice}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckIcon className="w-4 h-4 shrink-0" />
+            <span>{taskNotice}</span>
+          </span>
           <button
             type="button"
             onClick={() => setTaskNotice(null)}
-            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 ml-4"
+            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 ml-4 p-0.5 cursor-pointer"
+            aria-label="Dismiss"
           >
-            ✕
+            <XIcon className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Greeting Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Page Header */}
+      <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-bold text-teal dark:text-teal-400 uppercase tracking-wider block">
-              {t("common.appName")} · {t("common.roles.doctor")}
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
-              {t("doctor.greeting")} {doctor?.fullName || ""} 🩺
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              {doctor?.specialization ? `${doctor.specialization} · ` : ""}{doctor?.departmentName || ""}
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {doctor?.specialization ? `${doctor.specialization} · ` : ""}{doctor?.departmentName || t("common.roles.doctor")}
             </p>
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+              {t("doctor.greeting")} {doctor?.fullName || ""}
+            </h1>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => handleOpenTaskModal()}
               disabled={careTeamNurses.length === 0 || patients.length === 0}
-              className="btn-tactile px-4 py-2.5 rounded-xl bg-teal text-white hover:bg-teal-600 text-xs font-bold shadow-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="btn-tactile px-3.5 py-2 rounded-md bg-teal text-white hover:bg-teal-dark text-xs font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span>+</span>
               <span>{t("doctor.chart.assignTask")}</span>
@@ -257,7 +262,7 @@ export default function DoctorHome() {
       </div>
 
       {/* Patient Search & Directory */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -271,7 +276,7 @@ export default function DoctorHome() {
           {/* Search Box */}
           <div className="relative w-full sm:w-72">
             <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
-              🔍
+              <SearchIcon className="w-3.5 h-3.5" />
             </span>
             <input
               type="text"
@@ -295,7 +300,7 @@ export default function DoctorHome() {
             {filteredPatients.map((p) => (
               <div
                 key={p.id}
-                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 hover:border-teal/50 hover:shadow-xs transition flex flex-col justify-between"
+                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/70 hover:border-teal/50 hover:shadow-xs transition flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -313,9 +318,8 @@ export default function DoctorHome() {
                   </div>
 
                   {p.phone && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
-                      <span>📞</span>
-                      <span>{p.phone}</span>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                      {p.phone}
                     </p>
                   )}
 
@@ -339,9 +343,9 @@ export default function DoctorHome() {
                       type="button"
                       title={t("doctor.chart.assignTask")}
                       onClick={() => handleOpenTaskModal(p.id)}
-                      className="btn-tactile px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer"
+                      className="btn-tactile px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer inline-flex items-center justify-center"
                     >
-                      📋
+                      <ClipboardIcon className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
@@ -352,7 +356,7 @@ export default function DoctorHome() {
       </div>
 
       {/* Active Care-Team Tasks Tracker */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -392,7 +396,7 @@ export default function DoctorHome() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {doctorTasks.map((tItem) => (
-                  <tr key={tItem.id} className="hover:bg-slate-50 dark:hover:bg-slate-850">
+                  <tr key={tItem.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
                     <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                       {tItem.patientName || `#${tItem.patientId}`}
                     </td>
@@ -436,7 +440,7 @@ export default function DoctorHome() {
       {/* Assign Nurse Task Modal */}
       {showTaskModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
                 {t("doctor.drawers.assignNurseTitle")}
@@ -446,7 +450,7 @@ export default function DoctorHome() {
                 onClick={() => setShowTaskModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
-                ✕
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 

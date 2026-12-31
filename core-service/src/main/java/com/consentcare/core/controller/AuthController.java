@@ -38,15 +38,7 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<UserSummary> me(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(new UserSummary(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                user.getFullName(),
-                user.getRole(),
-                user.isActive(),
-                user.getCreatedAt() != null ? user.getCreatedAt().toString() : ""
-        ));
+        return ResponseEntity.ok(AuthService.toUserSummary(user));
     }
 
     /** Admin-only: lists all accounts, for the staff-management screen. */

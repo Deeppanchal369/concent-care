@@ -58,7 +58,7 @@ public class DocumentSecurityValidator {
     /**
      * Inspects the binary header (magic bytes) to ensure file content matches the declared extension.
      */
-    public void validateFileSignature(MultipartFile file, String extension) {
+    private void validateFileSignature(MultipartFile file, String extension) {
         byte[] header = new byte[8];
         try (InputStream is = file.getInputStream()) {
             int read = is.read(header);
@@ -107,7 +107,7 @@ public class DocumentSecurityValidator {
 
     private void validateTextAndCsvFile(MultipartFile file, String extension) {
         try (InputStream is = file.getInputStream()) {
-            byte[] buffer = new byte[4096];
+            byte[] buffer = new byte[65536];
             int read = is.read(buffer);
             if (read > 0) {
                 for (int i = 0; i < read; i++) {
@@ -120,11 +120,18 @@ public class DocumentSecurityValidator {
                 if ("csv".equalsIgnoreCase(extension)) {
                     String sample = new String(buffer, 0, read, StandardCharsets.UTF_8);
                     for (String line : sample.split("\\r?\\n")) {
-                        String trimmed = line.trim();
-                        if (trimmed.startsWith("=") || trimmed.startsWith("+") || trimmed.startsWith("-") || trimmed.startsWith("@")) {
-                            // Check for CSV formula injection payload patterns
-                            if (trimmed.toUpperCase().contains("CMD") || trimmed.toUpperCase().contains("POWERSHELL") || trimmed.toUpperCase().contains("EXEC")) {
-                                throw new IllegalArgumentException("Dangerous formula or executable script pattern detected in CSV upload.");
+                        for (String cell : line.split(",")) {
+                            String unquoted = cell.trim().replaceAll("^\"|\"$", "");
+                            if (unquoted.startsWith("=") || unquoted.startsWith("@") ||
+                                    unquoted.startsWith("\t") || unquoted.startsWith("\r") ||
+                                    ((unquoted.startsWith("+") || unquoted.startsWith("-")) && !unquoted.matches("^[+-]\\d+(\\.\\d+)?$"))) {
+                                String upper = unquoted.toUpperCase();
+                                if (upper.contains("CMD") || upper.contains("POWERSHELL") || upper.contains("EXEC") ||
+                                        upper.contains("HYPERLINK") || upper.contains("IMPORTXML") || upper.contains("IMPORTRANGE") ||
+                                        upper.contains("WEBSERVICE") || upper.contains("DDE") || upper.contains("SHELL") ||
+                                        upper.contains("SYSTEM") || upper.matches("^[=+\\-@]\\s*[A-Z]{2,}\\(.*")) {
+                                    throw new IllegalArgumentException("Dangerous formula or executable script pattern detected in CSV upload.");
+                                }
                             }
                         }
                     }

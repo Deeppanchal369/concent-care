@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import {
   api,
   type Patient,
@@ -18,10 +18,19 @@ import {
 import DocumentCenter from "../components/documents/DocumentCenter";
 import ClinicalFactReview from "../components/documents/ClinicalFactReview";
 import HealthTimeline from "../components/patient/HealthTimeline";
+import {
+  ActivityIcon,
+  AlertTriangleIcon,
+  ClipboardIcon,
+  FileTextIcon,
+  PillIcon,
+  ShieldIcon,
+  UserIcon,
+} from "../components/ui/Icons";
 import HealthInsightsSection from "../components/patient/HealthInsightsSection";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { triggerHaptic } from "../utils/haptics";
-import { useNotifications } from "../context/NotificationContext";
+import { useNotifications } from "../context/useNotifications";
 
 type SectionTab = "overview" | "history" | "documents" | "insights";
 
@@ -47,7 +56,7 @@ export default function PatientDetail() {
   const [observations, setObservations] = useState<Observation[]>([]);
   const [consents, setConsents] = useState<Consent[]>([]);
   const [labRequests, setLabRequests] = useState<LabRequest[]>([]);
-  const [currentTime, setCurrentTime] = useState(Date.now());
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
 
   // Timer for consent countdown
   useEffect(() => {
@@ -103,7 +112,7 @@ export default function PatientDetail() {
   });
 
   // Load Patient Clinical Summary
-  const loadPatientData = async () => {
+  const loadPatientData = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -137,13 +146,15 @@ export default function PatientDetail() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [patientId, t]);
 
   useEffect(() => {
-    if (patientId) {
-      loadPatientData();
-    }
-  }, [patientId]);
+    if (!patientId) return;
+    const timer = setTimeout(() => {
+      void loadPatientData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [patientId, loadPatientData]);
 
   // Handlers for Clinical Actions
   const handleCreateEncounter = async (e: FormEvent) => {
@@ -350,8 +361,8 @@ export default function PatientDetail() {
 
   if (error || !patient) {
     return (
-      <div className="max-w-xl mx-auto text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 space-y-4">
-        <span className="text-4xl block">🛡️</span>
+      <div className="max-w-xl mx-auto text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-8 space-y-4">
+        <ShieldIcon className="w-10 h-10 text-slate-400 mx-auto" />
         <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">{t("errors.UNAUTHORIZED")}</h2>
         <p className="text-xs text-slate-600 dark:text-slate-400">{error || t("errors.PATIENT_NOT_FOUND")}</p>
         <Link to="/dashboard" className="btn-tactile inline-block text-xs font-bold bg-teal text-white px-4 py-2 rounded-xl">
@@ -364,7 +375,7 @@ export default function PatientDetail() {
   return (
     <div className="space-y-6">
       {/* Top Patient Profile Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <Link
@@ -451,7 +462,7 @@ export default function PatientDetail() {
         {/* Allergy Alert Banner */}
         {patient.allergies && (
           <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-300">
-            <span>⚠️</span>
+            <AlertTriangleIcon className="w-4 h-4 shrink-0" />
             <span>
               <strong>Documented Allergies:</strong> {patient.allergies}
             </span>
@@ -460,13 +471,13 @@ export default function PatientDetail() {
       </div>
 
       {/* 4-Section Primary Navigation Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 shadow-xs">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 shadow-xs">
         <div className="grid grid-cols-4 gap-1.5">
           {[
-            { id: "overview", label: t("doctor.sections.overview"), icon: "👤" },
-            { id: "history", label: t("doctor.sections.history"), icon: "📋" },
-            { id: "documents", label: t("doctor.sections.documents"), icon: "📄" },
-            { id: "insights", label: t("doctor.sections.insights"), icon: "💡" },
+            { id: "overview", label: t("doctor.sections.overview"), icon: <UserIcon className="w-3.5 h-3.5" /> },
+            { id: "history", label: t("doctor.sections.history"), icon: <ClipboardIcon className="w-3.5 h-3.5" /> },
+            { id: "documents", label: t("doctor.sections.documents"), icon: <FileTextIcon className="w-3.5 h-3.5" /> },
+            { id: "insights", label: t("doctor.sections.insights"), icon: <ActivityIcon className="w-3.5 h-3.5" /> },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -495,7 +506,7 @@ export default function PatientDetail() {
         <div className="space-y-6 animate-in fade-in duration-150">
           {/* Vitals Summary Grid (Only real values; "—" when unrecorded) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 shadow-xs">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Blood Pressure</span>
               <div className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
                 {observations.find((o) => o.vitalType === "BLOOD_PRESSURE")?.valueNumeric || "—"}
@@ -503,7 +514,7 @@ export default function PatientDetail() {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 shadow-xs">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Heart Rate</span>
               <div className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
                 {observations.find((o) => o.vitalType === "HEART_RATE")?.valueNumeric || "—"}
@@ -511,7 +522,7 @@ export default function PatientDetail() {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 shadow-xs">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">SpO2 Oxygen</span>
               <div className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
                 {observations.find((o) => o.vitalType === "O2_SATURATION")?.valueNumeric || "—"}
@@ -519,7 +530,7 @@ export default function PatientDetail() {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 shadow-xs">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Blood Glucose</span>
               <div className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
                 {observations.find((o) => o.vitalType === "BLOOD_GLUCOSE")?.valueNumeric || "—"}
@@ -530,10 +541,10 @@ export default function PatientDetail() {
 
           {/* Active Diagnoses & Longitudinal Summary */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <span>📋</span> {t("doctor.chart.currentIssues")}
+                  <ClipboardIcon className="w-3.5 h-3.5 text-teal dark:text-teal-400" /> {t("doctor.chart.currentIssues")}
                 </h3>
                 {user?.role === "DOCTOR" && (
                   <button
@@ -556,7 +567,7 @@ export default function PatientDetail() {
                   {diagnoses.map((d) => (
                     <div
                       key={d.id}
-                      className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs"
+                      className="p-3 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs"
                     >
                       <div>
                         <span className="font-bold text-slate-900 dark:text-slate-100">{d.description}</span>
@@ -587,9 +598,9 @@ export default function PatientDetail() {
             </div>
 
             {/* Active Medications Overview */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <span>💊</span> {t("doctor.chart.activePrescriptions")}
+                <PillIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {t("doctor.chart.activePrescriptions")}
               </h3>
               {prescriptions.length === 0 ? (
                 <p className="text-xs text-slate-400 italic">No active prescriptions issued.</p>
@@ -598,7 +609,7 @@ export default function PatientDetail() {
                   {prescriptions.flatMap((p) => p.items || []).map((item, idx) => (
                     <div
                       key={idx}
-                      className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs"
+                      className="p-3 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs"
                     >
                       <div>
                         <span className="font-bold text-slate-900 dark:text-slate-100">{item.medicationName}</span>
@@ -622,7 +633,7 @@ export default function PatientDetail() {
       {/* SECTION 2: HEALTH HISTORY (UNIFIED CHRONOLOGICAL TIMELINE) */}
       {/* ========================================================================= */}
       {activeTab === "history" && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-4 animate-in fade-in duration-150">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -683,7 +694,7 @@ export default function PatientDetail() {
       {/* Modal: Write Prescription */}
       {showRxModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
             <h3 className="text-lg font-bold">{t("doctor.drawers.newPrescriptionTitle")}</h3>
             <form onSubmit={handlePrescribe} className="space-y-3 text-xs">
               <div>
@@ -751,7 +762,7 @@ export default function PatientDetail() {
       {/* Modal: Order Lab Test */}
       {showLabOrderModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
             <h3 className="text-lg font-bold">{t("doctor.drawers.orderLabTitle")}</h3>
             <form onSubmit={handleOrderLab} className="space-y-3 text-xs">
               <div>
@@ -795,7 +806,7 @@ export default function PatientDetail() {
       {/* Modal: Record Vital */}
       {showVitalModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
             <h3 className="text-lg font-bold">{t("nurse.vitals.title")}</h3>
             <form onSubmit={handleRecordVital} className="space-y-3 text-xs">
               <div>
@@ -863,7 +874,7 @@ export default function PatientDetail() {
       {/* Modal: Record Encounter */}
       {showEncounterModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
             <h3 className="text-lg font-bold">Record Clinical Encounter</h3>
             <form onSubmit={handleCreateEncounter} className="space-y-3 text-xs">
               <div>
@@ -920,7 +931,7 @@ export default function PatientDetail() {
       {/* Modal: Amend Encounter */}
       {showAmendModal && selectedEncounterForAmend && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
             <h3 className="text-lg font-bold">{t("doctor.chart.amendEncounter")}</h3>
             <p className="text-xs text-slate-500">
               Original note is permanently retained in the audit log. Your addition will be marked as an amendment.
@@ -957,7 +968,7 @@ export default function PatientDetail() {
       {/* Modal: Add Diagnosis */}
       {showDiagnosisModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4 text-slate-900 dark:text-slate-100">
             <h3 className="text-lg font-bold">Add Diagnosis</h3>
             <form onSubmit={handleAddDiagnosis} className="space-y-3 text-xs">
               <div>

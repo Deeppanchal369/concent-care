@@ -9,6 +9,7 @@ import com.consentcare.core.security.DocumentSecurityValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -75,12 +76,13 @@ public class DocumentService {
         String safeOriginalName = documentSecurityValidator.sanitizeFilename(file.getOriginalFilename());
         String extension = documentSecurityValidator.extractExtension(safeOriginalName);
 
+        Path target = null;
         try {
             Path patientDir = Paths.get(uploadDir, String.valueOf(patientId));
             Files.createDirectories(patientDir);
 
             String storedName = UUID.randomUUID() + "_" + safeOriginalName;
-            Path target = patientDir.resolve(storedName);
+            target = patientDir.resolve(storedName);
             file.transferTo(target);
 
             byte[] fileBytes = Files.readAllBytes(target);
@@ -119,8 +121,24 @@ public class DocumentService {
 
             return toResponse(doc);
         } catch (IOException e) {
+            if (target != null) {
+                try {
+                    Files.deleteIfExists(target);
+                } catch (IOException cleanupErr) {
+                    log.warn("Failed to clean up orphaned file after IO failure: {}", cleanupErr.getMessage());
+                }
+            }
             log.error("Failed to store uploaded file", e);
             throw new RuntimeException("Failed to store uploaded file: " + e.getMessage(), e);
+        } catch (RuntimeException e) {
+            if (target != null) {
+                try {
+                    Files.deleteIfExists(target);
+                } catch (IOException cleanupErr) {
+                    log.warn("Failed to clean up orphaned file after upload failure: {}", cleanupErr.getMessage());
+                }
+            }
+            throw e;
         }
     }
 
@@ -138,7 +156,7 @@ public class DocumentService {
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .body(BodyInserters.fromMultipartData(builder.build()))
                     .retrieve()
-                    .bodyToMono(Map.class)
+                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
                     .timeout(java.time.Duration.ofSeconds(180))
                     .subscribe(
                             result -> saveAiAnalysisFromAgent(doc, result),
@@ -163,21 +181,21 @@ public class DocumentService {
         return s.isEmpty() || BANNED_PLACEHOLDERS.contains(s) || s.startsWith("string");
     }
 
-    private void saveAiAnalysisFromAgent(Document doc, Map result) {
+    private void saveAiAnalysisFromAgent(Document doc, Map<String, Object> result) {
         try {
-            String summary = (String) result.getOrDefault("summary", "");
+            String summary = String.valueOf(result.getOrDefault("summary", ""));
             if (isPlaceholder(summary) || summary.length() < 8) {
                 log.warn("Invalid or placeholder summary received for doc {}, running fallback", doc.getId());
                 runFallbackClinicalAnalysis(doc, doc.getFileName());
                 return;
             }
 
-            String reportType = (String) result.getOrDefault("report_type", "");
+            String reportType = String.valueOf(result.getOrDefault("report_type", ""));
             if (isPlaceholder(reportType)) {
                 reportType = doc.getCategory().name().replace("_", " ").toLowerCase();
             }
 
-            String structuredJson = (String) result.getOrDefault("structured_json", "{}");
+            String structuredJson = String.valueOf(result.getOrDefault("structured_json", "{}"));
             try {
                 com.fasterxml.jackson.databind.JsonNode node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(structuredJson);
                 if (!node.isObject()) {
@@ -189,9 +207,9 @@ public class DocumentService {
                 return;
             }
 
-            String extractedText = (String) result.getOrDefault("extracted_text", "");
-            String modelProvider = (String) result.getOrDefault("model_provider", "local-nlp");
-            String status = (String) result.getOrDefault("extraction_status", "READY");
+            String extractedText = String.valueOf(result.getOrDefault("extracted_text", ""));
+            String modelProvider = String.valueOf(result.getOrDefault("model_provider", "local-nlp"));
+            String status = String.valueOf(result.getOrDefault("extraction_status", "READY"));
 
             AiDocumentAnalysis analysis = AiDocumentAnalysis.builder()
                     .documentId(doc.getId())
@@ -285,16 +303,16 @@ public class DocumentService {
     ) {
         auditService.logAction(actor.getUsername(), actor.getRole().name(), "LIST_DOCUMENTS_PAGED", "Patient", patientId.toString(), "SUCCESS", "Listed paginated patient documents");
         Page<Document> page = documentRepository.searchDocuments(patientId, category, query, pageable);
-        List<DocumentResponse> responses = page.getContent().stream().map(this::toResponse).toList();
+        List<DocumentResponse> responses = toResponseList(page.getContent());
         return PageResponse.from(page, responses);
     }
 
     public List<DocumentResponse> listForPatient(Long patientId, User actor) {
         auditService.logAction(actor.getUsername(), actor.getRole().name(), "LIST_DOCUMENTS", "Patient", patientId.toString(), "SUCCESS", "Listed patient documents");
-        return documentRepository.findByPatientIdOrderByUploadedAtDesc(patientId).stream()
+        List<Document> docs = documentRepository.findByPatientIdOrderByUploadedAtDesc(patientId).stream()
                 .filter(d -> !d.isArchived())
-                .map(this::toResponse)
                 .toList();
+        return toResponseList(docs);
     }
 
     public DocumentDetailResponse getDocumentDetail(Long documentId, User actor) {
@@ -304,56 +322,11 @@ public class DocumentService {
         validateDocumentAccess(doc, actor);
 
         AiDocumentAnalysis analysis = aiAnalysisRepository.findByDocumentId(documentId).orElse(null);
-        AiDocumentAnalysisDto analysisDto = null;
-        if (analysis != null) {
-            analysisDto = new AiDocumentAnalysisDto(
-                    analysis.getId(),
-                    analysis.getDocumentId(),
-                    analysis.getReportType(),
-                    analysis.getSummaryText(),
-                    analysis.getEntitiesJson(),
-                    analysis.getConfidenceScore(),
-                    analysis.getDisclaimer(),
-                    analysis.getModelProvider(),
-                    analysis.getModelVersion(),
-                    analysis.getStatus(),
-                    analysis.getStructuredResultJson(),
-                    analysis.getCreatedAt()
-            );
-        }
-
-        List<DocumentShare> shares = documentShareRepository.findByDocumentId(documentId);
-        List<Long> doctorIds = shares.stream().map(s -> s.getDoctor().getId()).toList();
-        List<String> doctorNames = shares.stream().map(s -> s.getDoctor().getUser().getFullName()).toList();
-        String sharingStatus = shares.isEmpty() ? "PRIVATE" : "SHARED";
+        AiDocumentAnalysisDto analysisDto = toAiAnalysisDto(analysis, false);
 
         auditService.logAction(actor.getUsername(), actor.getRole().name(), "VIEW_DOCUMENT_DETAIL", "Document", documentId.toString(), "SUCCESS", "Viewed document metadata & AI extraction");
 
-        return new DocumentDetailResponse(
-                doc.getId(),
-                doc.getId(),
-                doc.getPatientId(),
-                doc.getTitle() != null ? doc.getTitle() : doc.getFileName(),
-                doc.getOriginalFilename() != null ? doc.getOriginalFilename() : doc.getFileName(),
-                doc.getFileName(),
-                doc.getContentType(),
-                doc.getContentType(),
-                doc.getFileSize(),
-                doc.getFileSize(),
-                doc.getCategory(),
-                doc.getDescription(),
-                doc.getProcessingStatus(),
-                doc.getAiStatus(),
-                doc.getExtractedText(),
-                analysisDto,
-                doc.getUploadedAt(),
-                doc.getUploadedBy(),
-                resolveUploaderName(doc.getUploadedBy()),
-                sharingStatus,
-                doctorIds,
-                doctorNames,
-                doc.isArchived()
-        );
+        return buildDocumentDetailResponse(doc, analysisDto, doc.getExtractedText());
     }
 
     public DocumentDetailResponse getDocumentDetailForAdmin(Long documentId, User admin) {
@@ -361,25 +334,33 @@ public class DocumentService {
                 .orElseThrow(() -> new IllegalArgumentException("Document not found: " + documentId));
 
         AiDocumentAnalysis analysis = aiAnalysisRepository.findByDocumentId(documentId).orElse(null);
-        AiDocumentAnalysisDto analysisDto = null;
-        if (analysis != null) {
-            analysisDto = new AiDocumentAnalysisDto(
-                    analysis.getId(),
-                    analysis.getDocumentId(),
-                    analysis.getReportType(),
-                    "[REDACTED ADMINISTRATIVE METADATA VIEW]",
-                    "[]",
-                    analysis.getConfidenceScore(),
-                    analysis.getDisclaimer(),
-                    analysis.getModelProvider(),
-                    analysis.getModelVersion(),
-                    analysis.getStatus(),
-                    "{}",
-                    analysis.getCreatedAt()
-            );
-        }
+        AiDocumentAnalysisDto analysisDto = toAiAnalysisDto(analysis, true);
 
-        List<DocumentShare> shares = documentShareRepository.findByDocumentId(documentId);
+        return buildDocumentDetailResponse(doc, analysisDto, "[REDACTED - SENSITIVE CLINICAL CONTENT]");
+    }
+
+    private AiDocumentAnalysisDto toAiAnalysisDto(AiDocumentAnalysis analysis, boolean redact) {
+        if (analysis == null) {
+            return null;
+        }
+        return new AiDocumentAnalysisDto(
+                analysis.getId(),
+                analysis.getDocumentId(),
+                analysis.getReportType(),
+                redact ? "[REDACTED ADMINISTRATIVE METADATA VIEW]" : analysis.getSummaryText(),
+                redact ? "[]" : analysis.getEntitiesJson(),
+                analysis.getConfidenceScore(),
+                analysis.getDisclaimer(),
+                analysis.getModelProvider(),
+                analysis.getModelVersion(),
+                analysis.getStatus(),
+                redact ? "{}" : analysis.getStructuredResultJson(),
+                analysis.getCreatedAt()
+        );
+    }
+
+    private DocumentDetailResponse buildDocumentDetailResponse(Document doc, AiDocumentAnalysisDto analysisDto, String extractedText) {
+        List<DocumentShare> shares = documentShareRepository.findByDocumentId(doc.getId());
         List<Long> doctorIds = shares.stream().map(s -> s.getDoctor().getId()).toList();
         List<String> doctorNames = shares.stream().map(s -> s.getDoctor().getUser().getFullName()).toList();
         String sharingStatus = shares.isEmpty() ? "PRIVATE" : "SHARED";
@@ -399,7 +380,7 @@ public class DocumentService {
                 doc.getDescription(),
                 doc.getProcessingStatus(),
                 doc.getAiStatus(),
-                "[REDACTED - SENSITIVE CLINICAL CONTENT]",
+                extractedText,
                 analysisDto,
                 doc.getUploadedAt(),
                 doc.getUploadedBy(),
@@ -581,8 +562,43 @@ public class DocumentService {
                 .orElse("System");
     }
 
+    public List<DocumentResponse> toResponseList(List<Document> docs) {
+        if (docs == null || docs.isEmpty()) {
+            return List.of();
+        }
+        List<Long> docIds = docs.stream().map(Document::getId).toList();
+        Map<Long, List<DocumentShare>> sharesByDoc = documentShareRepository.findByDocumentIdIn(docIds).stream()
+                .collect(java.util.stream.Collectors.groupingBy(s -> s.getDocument().getId()));
+
+        List<Long> uploaderIds = docs.stream()
+                .map(Document::getUploadedBy)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, String> uploaderNames = new java.util.HashMap<>();
+        if (!uploaderIds.isEmpty()) {
+            userRepository.findAllById(uploaderIds).forEach(u ->
+                    uploaderNames.put(u.getId(), u.getFullName() + " (" + u.getRole() + ")")
+            );
+        }
+
+        return docs.stream()
+                .map(d -> {
+                    List<DocumentShare> shares = sharesByDoc.getOrDefault(d.getId(), List.of());
+                    String uploaderName = d.getUploadedBy() != null
+                            ? uploaderNames.getOrDefault(d.getUploadedBy(), "System")
+                            : "System";
+                    return buildDocumentResponse(d, shares, uploaderName);
+                })
+                .toList();
+    }
+
     public DocumentResponse toResponse(Document d) {
         List<DocumentShare> shares = documentShareRepository.findByDocumentId(d.getId());
+        return buildDocumentResponse(d, shares, resolveUploaderName(d.getUploadedBy()));
+    }
+
+    private DocumentResponse buildDocumentResponse(Document d, List<DocumentShare> shares, String uploaderName) {
         List<Long> doctorIds = shares.stream().map(s -> s.getDoctor().getId()).toList();
         List<String> doctorNames = shares.stream().map(s -> s.getDoctor().getUser().getFullName()).toList();
         String sharingStatus = shares.isEmpty() ? "PRIVATE" : "SHARED";
@@ -604,7 +620,7 @@ public class DocumentService {
                 d.getAiStatus(),
                 d.getUploadedAt(),
                 d.getUploadedBy(),
-                resolveUploaderName(d.getUploadedBy()),
+                uploaderName,
                 sharingStatus,
                 doctorIds,
                 doctorNames,

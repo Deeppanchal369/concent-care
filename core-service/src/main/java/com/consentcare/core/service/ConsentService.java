@@ -94,11 +94,24 @@ public class ConsentService {
         OffsetDateTime expiresAt = req.expiresAt();
         if (expiresAt == null) {
             if (req.durationHours() != null && req.durationHours() > 0) {
+                if (req.durationHours() > 8760) {
+                    throw new IllegalArgumentException("Consent duration cannot exceed 365 days (8760 hours).");
+                }
                 expiresAt = now.plusHours(req.durationHours());
             } else if (req.durationMinutes() != null && req.durationMinutes() > 0) {
+                if (req.durationMinutes() > 525600) {
+                    throw new IllegalArgumentException("Consent duration cannot exceed 365 days.");
+                }
                 expiresAt = now.plusMinutes(req.durationMinutes());
             } else {
                 expiresAt = now.plusDays(30); // fallback default
+            }
+        } else {
+            if (!expiresAt.isAfter(now)) {
+                throw new IllegalArgumentException("Consent expiration timestamp must be in the future.");
+            }
+            if (expiresAt.isAfter(now.plusDays(365))) {
+                throw new IllegalArgumentException("Consent expiration cannot exceed 365 days from grant time.");
             }
         }
 
@@ -378,7 +391,7 @@ public class ConsentService {
                 .orElseThrow(() -> new IllegalArgumentException("Patient profile not found"));
 
         return accessRequestRepository.findByPatientIdOrderByCreatedAtDesc(patient.getId()).stream()
-                .map(this::toAccessRequestResponse)
+                .map(ConsentService::toAccessRequestResponse)
                 .toList();
     }
 
@@ -422,7 +435,7 @@ public class ConsentService {
         );
     }
 
-    private AccessRequestResponse toAccessRequestResponse(AccessRequest ar) {
+    public static AccessRequestResponse toAccessRequestResponse(AccessRequest ar) {
         List<ConsentCategory> cats = Arrays.stream(ar.getRequestedCategories().split(","))
                 .map(String::trim)
                 .filter(s -> !s.isBlank())

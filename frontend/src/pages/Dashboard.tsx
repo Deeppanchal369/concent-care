@@ -1,6 +1,6 @@
 import { Navigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import PatientHome from "./home/PatientHome";
 import DoctorHome from "./home/DoctorHome";
 import NurseHome from "./home/NurseHome";

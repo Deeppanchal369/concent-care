@@ -30,7 +30,7 @@ public class NurseService {
 
     public List<NurseSummary> listAllNurses() {
         return nurseRepository.findAll().stream()
-                .map(this::toNurseSummary)
+                .map(NurseService::toNurseSummary)
                 .toList();
     }
 
@@ -269,7 +269,7 @@ public class NurseService {
         auditService.logAction(actor.getUsername(), actor.getRole().name(), "SET_NURSE_AVAILABILITY", "Nurse", nurseId.toString(), "SUCCESS", "Nurse availability updated to " + status);
     }
 
-    private NurseSummary toNurseSummary(Nurse n) {
+    public static NurseSummary toNurseSummary(Nurse n) {
         return new NurseSummary(
                 n.getId(),
                 n.getUser().getId(),
