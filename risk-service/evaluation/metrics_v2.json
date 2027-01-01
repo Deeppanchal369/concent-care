@@ -1,0 +1,115 @@
+{
+  "model_key": "readmission-30d-uci-v2",
+  "model_version": "v2.0",
+  "dataset": "UCI Diabetes 130-US Hospitals (1999-2008)",
+  "split_strategy": "GroupShuffleSplit by patient_nbr (80/20, zero patient leakage)",
+  "train_rows": 81278,
+  "test_rows": 20488,
+  "feature_names": [
+    "age",
+    "time_in_hospital",
+    "num_lab_procedures",
+    "num_procedures",
+    "num_medications",
+    "number_outpatient",
+    "number_emergency",
+    "number_inpatient",
+    "number_diagnoses",
+    "diabetes_med",
+    "insulin",
+    "a1c_tested"
+  ],
+  "selected_model": "random_forest",
+  "benchmark_uncalibrated": {
+    "logistic_regression": {
+      "roc_auc": 0.6348,
+      "pr_auc": 0.2042,
+      "brier_score": 0.2342,
+      "f1": 0.2547,
+      "precision": 0.1716,
+      "recall": 0.4935
+    },
+    "random_forest": {
+      "roc_auc": 0.642,
+      "pr_auc": 0.2063,
+      "brier_score": 0.2116,
+      "f1": 0.2643,
+      "precision": 0.1826,
+      "recall": 0.4778
+    },
+    "hist_gradient_boosting": {
+      "roc_auc": 0.64,
+      "pr_auc": 0.2081,
+      "brier_score": 0.0987,
+      "f1": 0.0076,
+      "precision": 0.6923,
+      "recall": 0.0038
+    },
+    "xgboost": {
+      "roc_auc": 0.6381,
+      "pr_auc": 0.206,
+      "brier_score": 0.2256,
+      "f1": 0.2576,
+      "precision": 0.1686,
+      "recall": 0.5458
+    },
+    "lightgbm": {
+      "roc_auc": 0.6324,
+      "pr_auc": 0.203,
+      "brier_score": 0.223,
+      "f1": 0.2542,
+      "precision": 0.1673,
+      "recall": 0.5289
+    }
+  },
+  "calibrated_metrics_default_0_5": {
+    "roc_auc": 0.6412,
+    "pr_auc": 0.2064,
+    "brier_score": 0.0988,
+    "f1": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+  },
+  "calibrated_metrics_tuned": {
+    "roc_auc": 0.6412,
+    "pr_auc": 0.2064,
+    "brier_score": 0.0988,
+    "f1": 0.2654,
+    "precision": 0.187,
+    "recall": 0.4571
+  },
+  "tuned_f1_threshold": 0.13,
+  "fairness_subgroup_audit": {
+    "age_bucket": {
+      "[10-20)": { "count": 129, "positive_rate": 0.093, "mean_predicted_prob": 0.0819, "roc_auc": 0.6346 },
+      "[20-30)": { "count": 354, "positive_rate": 0.1525, "mean_predicted_prob": 0.1153, "roc_auc": 0.8002 },
+      "[30-40)": { "count": 772, "positive_rate": 0.1192, "mean_predicted_prob": 0.1013, "roc_auc": 0.7292 },
+      "[40-50)": { "count": 1957, "positive_rate": 0.1042, "mean_predicted_prob": 0.1012, "roc_auc": 0.7017 },
+      "[50-60)": { "count": 3524, "positive_rate": 0.1118, "mean_predicted_prob": 0.0999, "roc_auc": 0.6634 },
+      "[60-70)": { "count": 4563, "positive_rate": 0.1137, "mean_predicted_prob": 0.114, "roc_auc": 0.6384 },
+      "[70-80)": { "count": 5215, "positive_rate": 0.1164, "mean_predicted_prob": 0.1179, "roc_auc": 0.5834 },
+      "[80-90)": { "count": 3364, "positive_rate": 0.1243, "mean_predicted_prob": 0.1219, "roc_auc": 0.6083 },
+      "[90-100)": { "count": 578, "positive_rate": 0.1159, "mean_predicted_prob": 0.1171, "roc_auc": 0.5856 }
+    },
+    "gender": {
+      "Female": { "count": 10963, "positive_rate": 0.1194, "mean_predicted_prob": 0.1138, "roc_auc": 0.6488 },
+      "Male": { "count": 9525, "positive_rate": 0.1111, "mean_predicted_prob": 0.1098, "roc_auc": 0.6319 }
+    }
+  },
+  "shap_mean_abs_importance": {
+    "number_inpatient": 0.06292,
+    "time_in_hospital": 0.0251,
+    "number_diagnoses": 0.02362,
+    "age": 0.02175,
+    "num_medications": 0.01643,
+    "num_lab_procedures": 0.00947,
+    "diabetes_med": 0.0086,
+    "insulin": 0.00841,
+    "number_emergency": 0.00746,
+    "num_procedures": 0.00737,
+    "a1c_tested": 0.00695,
+    "number_outpatient": 0.00293
+  },
+  "limitations": "Historical US inpatient diabetes encounters (1999-2008). Advisory decision-support only; not a medical diagnosis.",
+  "trained_at": "2027-01-01T13:27:12.274925+00:00"
+}

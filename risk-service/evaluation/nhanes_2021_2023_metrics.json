@@ -1,0 +1,33 @@
+{
+  "model_key": "cardiometabolic-nhanes-2021-2023",
+  "model_version": "v1.0",
+  "dataset": "CDC NHANES 2021-2023 (Cycle L, official public survey)",
+  "source_url": "https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx?Cycle=2021-2023",
+  "cohort_size": 8092,
+  "positive_rate": 0.1614,
+  "input_features": [
+    "age",
+    "is_female",
+    "bmi",
+    "waist_cm",
+    "systolic_bp",
+    "diastolic_bp",
+    "pulse_bpm"
+  ],
+  "leakage_control": "HbA1c (LBXGH) and fasting glucose (LBXGLU) used ONLY for outcome labeling, excluded from input features.",
+  "selected_model": "random_forest",
+  "benchmark": {
+    "logistic_regression": { "roc_auc": 0.814, "pr_auc": 0.4227, "brier_score": 0.18, "f1_at_0_5": 0.4561 },
+    "random_forest": { "roc_auc": 0.8162, "pr_auc": 0.4219, "brier_score": 0.1583, "f1_at_0_5": 0.4692 },
+    "hist_gradient_boosting": { "roc_auc": 0.8056, "pr_auc": 0.3955, "brier_score": 0.115, "f1_at_0_5": 0.2493 },
+    "xgboost": { "roc_auc": 0.8134, "pr_auc": 0.4103, "brier_score": 0.113, "f1_at_0_5": 0.2269 },
+    "lightgbm": { "roc_auc": 0.798, "pr_auc": 0.3861, "brier_score": 0.157, "f1_at_0_5": 0.4373 }
+  },
+  "calibrated_metrics": {
+    "roc_auc": 0.8135,
+    "pr_auc": 0.4128,
+    "brier_score": 0.112
+  },
+  "limitations": "Cross-sectional US population survey screening model. Advisory screening decision-support only; not a clinical diagnosis.",
+  "trained_at": "2027-01-01T13:27:30.836616+00:00"
+}

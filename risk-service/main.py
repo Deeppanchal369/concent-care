@@ -52,22 +52,53 @@ async def verify_internal_service_token(request: Request, call_next):
 
 _bundle = None
 _metrics = None
+_nhanes_bundle = None
+_nhanes_metrics = None
+_metrics_v2 = None
+
+MODEL_V2_PATH = os.path.join(CURRENT_DIR, "models", "model_v2.0_readmission_calibrated.joblib")
+METRICS_V2_PATH = os.path.join(CURRENT_DIR, "evaluation", "metrics_v2.json")
+NHANES_MODEL_PATH = os.path.join(CURRENT_DIR, "models", "nhanes_2021_2023_cardiometabolic.joblib")
+NHANES_METRICS_PATH = os.path.join(CURRENT_DIR, "evaluation", "nhanes_2021_2023_metrics.json")
 
 
 def _load_model():
-    global _bundle, _metrics
-    target_path = MODEL_V1_PATH if os.path.exists(MODEL_V1_PATH) else FALLBACK_MODEL_PATH
-    if not os.path.exists(target_path):
-        train_and_evaluate()
-        target_path = MODEL_V1_PATH
+    global _bundle, _metrics, _nhanes_bundle, _nhanes_metrics, _metrics_v2
 
-    if os.path.exists(target_path):
-        _bundle = joblib.load(target_path)
+    # Prefer calibrated v2.0 readmission model (zero-leakage patient-grouped split)
+    if os.path.exists(MODEL_V2_PATH):
+        _bundle = joblib.load(MODEL_V2_PATH)
+    else:
+        target_path = MODEL_V1_PATH if os.path.exists(MODEL_V1_PATH) else FALLBACK_MODEL_PATH
+        if not os.path.exists(target_path):
+            train_and_evaluate()
+            target_path = MODEL_V1_PATH
+        if os.path.exists(target_path):
+            _bundle = joblib.load(target_path)
+
+    if os.path.exists(METRICS_V2_PATH):
+        with open(METRICS_V2_PATH, encoding="utf-8") as f:
+            _metrics_v2 = json.load(f)
 
     metrics_file = METRICS_PATH if os.path.exists(METRICS_PATH) else ROOT_METRICS_PATH
     if os.path.exists(metrics_file):
-        with open(metrics_file) as f:
+        with open(metrics_file, encoding="utf-8") as f:
             _metrics = json.load(f)
+
+    if os.path.exists(NHANES_MODEL_PATH):
+        _nhanes_bundle = joblib.load(NHANES_MODEL_PATH)
+    if os.path.exists(NHANES_METRICS_PATH):
+        with open(NHANES_METRICS_PATH, encoding="utf-8") as f:
+            _nhanes_metrics = json.load(f)
+
+
+def _get_base_importances(bundle: Dict[str, Any]) -> Dict[str, float]:
+    model = bundle.get("base_model") or bundle.get("model")
+    if hasattr(model, "feature_importances_"):
+        return dict(zip(FEATURE_NAMES, [float(v) for v in model.feature_importances_]))
+    if _metrics_v2 and _metrics_v2.get("shap_mean_abs_importance"):
+        return {k: float(v) for k, v in _metrics_v2["shap_mean_abs_importance"].items()}
+    return {k: 1.0 / len(FEATURE_NAMES) for k in FEATURE_NAMES}
 
 
 @app.on_event("startup")
@@ -78,12 +109,16 @@ def startup_event():
 @app.get("/health")
 def health():
     mimic_status = MimicIVImporter.check_availability()
+    active_ver = _bundle.get("model_version", "readmission-30d-uci-legacy v1.0") if _bundle else "none"
     return {
         "status": "ok",
         "service": "risk-service",
         "model_loaded": _bundle is not None,
-        "active_model": "readmission-30d-uci-legacy v1.0",
+        "nhanes_model_loaded": _nhanes_bundle is not None,
+        "active_model": active_ver,
         "active_dataset": "UCI Diabetes 130-US Hospitals (1999–2008)",
+        "screening_model": "cardiometabolic-nhanes-v1.0" if _nhanes_bundle else None,
+        "screening_dataset": "CDC NHANES 2021–2023 (Cycle L)" if _nhanes_bundle else None,
         "primary_dataset_target": "MIMIC-IV v3.1",
         "mimic_data_status": mimic_status["status"]
     }
@@ -267,7 +302,7 @@ def predict(payload: Dict[str, Any]):
     else:
         label = "LOW"
 
-    base_importances = dict(zip(FEATURE_NAMES, model.feature_importances_))
+    base_importances = _get_base_importances(_bundle)
     baselines = {
         "age": 60, "time_in_hospital": 4, "num_lab_procedures": 40, "num_procedures": 1,
         "num_medications": 15, "number_outpatient": 0, "number_emergency": 0, "number_inpatient": 0,
@@ -286,7 +321,7 @@ def predict(payload: Dict[str, Any]):
     return {
         "patient_id": patient_id,
         "status": "COMPLETED",
-        "model_version": "readmission-risk v1.0",
+        "model_version": _bundle.get("model_version", "readmission-risk v1.0"),
         "risk_probability": round(proba, 4),
         "risk_label": label,
         "top_contributing_factors": {k: round(float(v), 4) for k, v in top_factors.items()},
@@ -432,7 +467,7 @@ def predict_longitudinal(payload: Dict[str, Any]):
     else:
         label = "LOW"
 
-    base_importances = dict(zip(FEATURE_NAMES, model.feature_importances_))
+    base_importances = _get_base_importances(_bundle)
     baselines = {
         "age": 60, "time_in_hospital": 4, "num_lab_procedures": 40, "num_procedures": 1,
         "num_medications": 15, "number_outpatient": 0, "number_emergency": 0, "number_inpatient": 0,
@@ -470,6 +505,70 @@ def predict_longitudinal(payload: Dict[str, Any]):
         "features_used": adapter_res.get("mapped_features", {}),
         "data_completeness": "COMPLETE",
         "clinical_disclaimer": "Research decision-support only. This is not a diagnosis or treatment recommendation."
+    }
+
+
+@app.get("/models/cards")
+def get_model_cards():
+    return {
+        "readmission_30d_v2": _metrics_v2,
+        "cardiometabolic_nhanes_2021_2023": _nhanes_metrics,
+        "mimic_iv_v31_status": MimicIVImporter.check_availability(),
+    }
+
+
+@app.post("/predict/cardiometabolic")
+def predict_cardiometabolic(payload: Dict[str, Any]):
+    """
+    Calibrated cardiometabolic / diabetes risk screening using routine non-invasive
+    clinic measurements trained on CDC NHANES 2021-2023 (Cycle L, ROC-AUC 0.8162).
+    """
+    if _nhanes_bundle is None:
+        raise HTTPException(status_code=503, detail="NHANES 2021-2023 cardiometabolic model is not loaded.")
+
+    age = _safe_float(payload.get("age"))
+    if age is None or age < 18:
+        return {
+            "status": "INSUFFICIENT_DATA",
+            "message": "Adult age (>= 18) is required for CDC NHANES 2021-2023 screening.",
+            "clinical_disclaimer": "Advisory screening decision-support only; not a medical diagnosis.",
+        }
+
+    gender_raw = str(payload.get("gender", "")).strip().lower()
+    is_female = (
+        1 if payload.get("is_female") in (1, True, "1", "true") or gender_raw in ("f", "female")
+        else 0
+    )
+
+    row = {
+        "age": age,
+        "is_female": is_female,
+        "bmi": _safe_float(payload.get("bmi")),
+        "waist_cm": _safe_float(payload.get("waist_cm")),
+        "systolic_bp": _safe_float(payload.get("systolic_bp")),
+        "diastolic_bp": _safe_float(payload.get("diastolic_bp")),
+        "pulse_bpm": _safe_float(payload.get("pulse_bpm")),
+    }
+    feature_names = _nhanes_bundle.get("feature_names", list(row.keys()))
+    df_row = pd.DataFrame([row], columns=feature_names)
+    proba = float(_nhanes_bundle["model"].predict_proba(df_row)[0][1])
+
+    if proba >= 0.35:
+        label = "HIGH"
+    elif proba >= 0.18:
+        label = "MODERATE"
+    else:
+        label = "LOW"
+
+    return {
+        "patient_id": str(payload.get("patient_id", "")),
+        "status": "COMPLETED",
+        "model_version": _nhanes_bundle.get("model_version", "cardiometabolic-nhanes-v1.0"),
+        "dataset": _nhanes_bundle.get("dataset", "CDC NHANES 2021-2023 (Cycle L)"),
+        "risk_probability": round(proba, 4),
+        "risk_label": label,
+        "features_used": row,
+        "clinical_disclaimer": "Advisory screening decision-support only; not a medical diagnosis.",
     }
 
 
